@@ -112,7 +112,7 @@ def load_candles(src: M.CandleSource, symbols: list[str], days: int, quiet: bool
         try:
             rows = src.daily(s, days=days)
         except Exception as e:  # one bad symbol shouldn't stop a 500-stock scan
-            missing.append(f"{s} ({e.__class__.__name__})")
+            missing.append(f"{s} ({e.__class__.__name__}: {str(e)[:120]})")
             continue
         if len(rows) >= min_rows:
             data[s] = rows

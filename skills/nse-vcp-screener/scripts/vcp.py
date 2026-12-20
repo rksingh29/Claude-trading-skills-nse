@@ -119,7 +119,7 @@ def run(a) -> dict:
     syms, meta = S.load_symbols(a, src)
     data, missing = S.load_candles(src, syms, days=400, quiet=a.json, min_rows=200)
     if not data:
-        raise SystemExit("ERROR: no stock with 200+ sessions loaded. " + "; ".join(src.notes[:3]))
+        raise SystemExit("ERROR: no stock with 200+ sessions loaded. " + "; ".join(src.notes[:3] + missing[:3]))
     ratings = S.rs_ratings({s: M.closes(r) for s, r in data.items()})
     passed, near, tt_pass = [], [], 0
     for s, rows in data.items():

@@ -160,3 +160,20 @@ def test_script_offline(tmp_path):
 def test_skills_path_finds_repo_skills():
     from nse_core.skills_path import skills_dir
     assert (skills_dir() / "nse-portfolio" / "SKILL.md").exists()
+
+
+def test_stock_candles_load_master_on_demand(monkeypatch):
+    """A stock universe (not fno) still finds Dhan ids: the master loads on first stock lookup."""
+    from types import SimpleNamespace
+    from nse_core import market as M
+    calls = []
+    monkeypatch.setattr(M, "dhan_client_or_none", lambda notes=None: object())
+    monkeypatch.setattr(M, "ensure_master", lambda path=None, download=True: (calls.append(1) or
+                        [{"SEM_EXM_EXCH_ID": "NSE", "SEM_SEGMENT": "E", "SEM_TRADING_SYMBOL": "SBIN",
+                          "SEM_SMST_SECURITY_ID": "3045", "SEM_SERIES": "EQ", "SEM_INSTRUMENT_NAME": "EQUITY"}], "ok"))
+    a = SimpleNamespace(no_dhan=False, scrip_master=None, data_dir=None, as_of=None, no_cache=True)
+    src = M.source_from_args(a, need_master=False)
+    assert src.master_rows is None and calls == []
+    assert src._resolve("SBIN")[:2] == ("3045", "NSE_EQ")
+    src._resolve("SBIN")
+    assert calls == [1]  # loaded once

@@ -50,11 +50,10 @@ Ideas borrowed from [day-trader-skill](https://github.com/Jakeschincariol/day-tr
 Wired into plan.json: nse-breakout-planner (`--write-plan`), nse-position-sizer (`size.py plan`), nse-drawdown-circuit-breaker (`--plan`), nse-trade-journal (`add --plan`), nse-exit-manager (`--plan`).
 Not borrowed (yet): price and IST-clock alerts, news monitor, bulk/block-deal tracker.
 
-## Phase 6: MCP server and read-only portfolio (v1.2)
-- `nse-mcp`: every skill as an MCP tool (`uvx --from git+... nse-mcp`), Dhan credentials from the client's env block, `generated_at` / `data_delay` on every result, reports named `YYYY-MM-DD_HHmm_<tool>.json`.
-- Workflow tools for the daily routine: `morning_routine`, `scan_and_plan`, `log_trade`, `check_trade`, `end_of_day`, `weekly_review`, `monthly_review`, plus matching prompts.
+## Phase 6: read-only portfolio and packaging (v1.2)
 - `nse-portfolio`: read-only Dhan positions, holdings, fund limits and trades, feeding the exit manager, the journal (reconcile) and so the circuit breaker.
 - Read-only by construction: the Dhan client calls only an allowlist of data and portfolio endpoints.
+- Installable as a package (`nse_core` + skills) so the separate MCP server repo can depend on it.
 - `pytest -m live` checks against Dhan (deselected by default).
 
 Next: portfolio action report with net greeks per underlying, a roll finder for short options, and unusual options activity (MAD z-score on chain snapshots) in nse-intraday-oi-monitor.

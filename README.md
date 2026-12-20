@@ -102,44 +102,13 @@ claude plugin install nse-intraday@claude-trading-skills-nse
 ```
 **Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (plus `images.dhan.co` for the instrument master and `www.niftyindices.com` for index constituents) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
 
-## MCP server (`nse-mcp`)
-One MCP server exposes every skill as a tool, plus the daily routine as a few workflow tools, for Claude Desktop or any MCP client. It is read-only by construction: the Dhan client only calls an allowlist of data and portfolio endpoints and refuses everything else (orders, exit-all, position convert) before a request leaves your machine. A test fails if any order endpoint or PUT/DELETE call appears in the code.
-
-Install and run (needs [uv](https://docs.astral.sh/uv/)):
+## Use as a library
+This repo installs as a Python package (`nse_core` plus every skill folder), so other projects can depend on it instead of copying it:
 ```bash
-uvx --from git+https://github.com/rksingh29/claude-trading-skills-nse nse-mcp --list-tools
+pip install "claude-trading-skills-nse @ git+https://github.com/rksingh29/claude-trading-skills-nse"
+python -c "from nse_core.skills_path import skills_dir; print(skills_dir())"
 ```
-Claude Desktop (`claude_desktop_config.json`):
-```json
-{
-  "mcpServers": {
-    "nse": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/rksingh29/claude-trading-skills-nse", "nse-mcp"],
-      "env": {
-        "DHAN_CLIENT_ID": "your-client-id",
-        "DHAN_ACCESS_TOKEN": "today's-access-token"
-      }
-    }
-  }
-}
-```
-Claude Code: `claude mcp add nse -e DHAN_CLIENT_ID=... -e DHAN_ACCESS_TOKEN=... -- uvx --from git+https://github.com/rksingh29/claude-trading-skills-nse nse-mcp`.
-Dhan access tokens expire daily; update the token and restart the client. Optional env: `NSE_TRADING_HOME` (default `~/.nse-trading`), `NSE_MCP_TIMEOUT` (seconds per script, default 600).
-
-**Tools**
-- One tool per skill script (`position_sizer`, `orb_scanner`, `portfolio`, `options_strategy_advisor_strategy`, ...). Each takes `args`, the script's command-line flags, and returns its JSON. Relative paths resolve in `~/.nse-trading`.
-- Every result carries `generated_at` (IST), `data_delay` (`real-time` while NSE is open, `stalled` outside market hours, `n/a` for offline tools) and `market`. Pass `save_report: true` to keep a copy as `~/.nse-trading/reports/YYYY-MM-DD_HHmm_<tool>.json`.
-
-**The daily routine** (also as prompts `/pre-open`, `/open`, `/in-trade`, `/close`, `/weekly`)
-| When (IST) | Tool | What it chains |
-|---|---|---|
-| 08:45-09:10 | `morning_routine(capital)` | economic calendar (half size on expiry, RBI, CPI days) → circuit breaker (stops on HALT) → trend, FTD, VIX, sectors → exposure coach → CPR and pivots for Nifty and Bank Nifty. Saves one size factor for the day |
-| 09:30-11:30 | `scan_and_plan()` | ORB scan → plan.json for a triggered setup → time machine (skips UNFAVOURABLE) → position sizer with the morning size factor → circuit breaker on the plan. Returns a ticket you place yourself in Dhan |
-| After the fill | `log_trade()` | journal entry from the plan |
-| In the trade | `check_trade()` | Dhan positions → exit manager with live LTP (HOLD / TRAIL / TIGHTEN / EXIT, 15:15 square-off) + intraday OI build-up |
-| After 15:30 | `end_of_day()` | reconcile the journal with Dhan → today's stats → tomorrow's circuit breaker → RS and VCP → breakout plans |
-| Weekly / monthly | `weekly_review()`, `monthly_review()` | weekly digest and sector rotation; journal backtest and stats by setup |
+The MCP server that exposes these skills and the daily routine to Claude Desktop lives in its own repo and depends on this one.
 
 Live checks on your machine: `DHAN_CLIENT_ID=... DHAN_ACCESS_TOKEN=... pytest -m live -v` (deselected by default).
 
@@ -148,7 +117,6 @@ Live checks on your machine: `DHAN_CLIENT_ID=... DHAN_ACCESS_TOKEN=... pytest -m
 core/nse_core/        shared library: Dhan client, contracts and expiries, charges, greeks, journal, io,
                       indicators, market (index ids, universes, cached candles), participants (NSE reports), screen (universes, RS rating, trend template),
                       plan (plan.json handoffs), intraday (session bars, opening range, VWAP, front-month futures)
-server/nse_mcp/       MCP server: registry (one tool per script), runner (subprocess + generated_at/data_delay), workflows (daily routine)
 skills/<name>/        SKILL.md + scripts/ (+ a vendored copy of nse_core) + references/
 tests/                pytest, with fixtures in Dhan's response format
 scripts/build.py      sync core into skills → dist/*.skill → plugins/ + .claude-plugin/marketplace.json
@@ -156,7 +124,6 @@ scripts/build.py      sync core into skills → dist/*.skill → plugins/ + .cla
 ```bash
 python3 -m pytest -q tests          # offline; add -m live for Dhan checks
 python3 scripts/build.py
-uv run --with-editable . nse-mcp --list-tools
 ```
 Edit only `core/nse_core`. The copies inside each skill are regenerated by `build.py`.
 

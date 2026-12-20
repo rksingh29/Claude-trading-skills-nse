@@ -54,7 +54,7 @@ def test_allowlists_have_no_order_endpoints():
 def test_no_write_http_methods_anywhere():
     """No core or skill code builds a PUT/DELETE request or names an order endpoint."""
     files = list((ROOT / "core" / "nse_core").glob("*.py")) + [
-        p for p in (ROOT / "skills").glob("*/scripts/*.py")] + list((ROOT / "server").rglob("*.py"))
+        p for p in (ROOT / "skills").glob("*/scripts/*.py")]
     bad = re.compile(r"method\s*=\s*['\"](PUT|DELETE|PATCH)['\"]|['\"]/(super/|forever/)?orders\b")
     hits = [str(f) for f in files if bad.search(f.read_text(encoding="utf-8"))]
     assert hits == []
@@ -155,3 +155,8 @@ def test_script_offline(tmp_path):
     assert rec["closed_in_journal"] == ["j2"]
     assert {r["id"]: r["status"] for r in J.load(jp)} == {"j1": "open", "j2": "closed"}
     assert "Dhan portfolio" in run("summary")
+
+
+def test_skills_path_finds_repo_skills():
+    from nse_core.skills_path import skills_dir
+    assert (skills_dir() / "nse-portfolio" / "SKILL.md").exists()

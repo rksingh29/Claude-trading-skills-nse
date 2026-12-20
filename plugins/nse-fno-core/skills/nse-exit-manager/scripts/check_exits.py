@@ -3,6 +3,7 @@
 
   check_exits.py --positions positions.json --quotes quotes.json [--now 2026-12-22T14:40] [--update]
   check_exits.py --positions positions.json --live            # LTP from Dhan by security_id
+  check_exits.py --plan [PATH] --ltp 26150 [--update]         # manage ~/.nse-trading/plan.json as one position
 
 positions.json: a list of objects, e.g.
   {"id": "t1", "contract": "NIFTY 22DEC26 26000 CE", "instrument": "option", "side": "long",
@@ -27,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nse_core import plan as PL  # noqa: E402
 from nse_core.timeutil import DEFAULT_SQUARE_OFF, IST, parse_date, parse_hhmm, to_ist  # noqa: E402
 
 
@@ -109,9 +111,34 @@ def live_quotes(positions):
     return {p["id"]: got.get((p.get("segment", "NSE_FNO"), str(p.get("security_id")))) for p in positions}
 
 
+def position_from_plan(p: dict) -> dict:
+    """One exit-manager position from a plan.json."""
+    qty = (p.get("size") or {}).get("quantity") or p.get("qty") or 0
+    pos = {"id": p["id"], "contract": p.get("contract") or p["symbol"], "instrument": p["instrument"],
+           "side": p["side"], "qty": qty, "entry": p["entry"], "stop": (p.get("exit") or {}).get("stop", p["stop"]),
+           "target": p.get("target"), "security_id": p.get("security_id"),
+           "segment": "NSE_EQ" if p["instrument"].startswith("equity") else "NSE_FNO",
+           "intraday": p["instrument"] != "equity", "high_water": (p.get("exit") or {}).get("high_water")}
+    if p.get("entry_time"):
+        pos["entry_time"] = p["entry_time"] if "T" in str(p["entry_time"]) else f"{p['date']}T{p['entry_time']}"
+    for k in ("trail_pct", "trail_after_pct", "max_hold_minutes"):
+        if p.get(k) is not None:
+            pos[k] = p[k]
+    if p["instrument"] == "option":
+        pos["expiry"] = p["option"]["expiry"]
+        if p["option"].get("security_id"):
+            pos["security_id"] = p["option"]["security_id"]
+    ul = p.get("underlying_levels")
+    if ul:
+        pos["spot_invalidation"] = {"below" if p["side"] == "long" else "above": ul["stop"]}
+    return pos
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--positions", required=True)
+    ap.add_argument("--positions")
+    ap.add_argument("--plan", nargs="?", const="", help="manage a plan.json (default ~/.nse-trading/plan.json)")
+    ap.add_argument("--ltp", type=float, help="price of the plan's instrument (with --plan)")
     src = ap.add_mutually_exclusive_group()
     src.add_argument("--quotes", help="JSON {position_id: ltp, 'SPOT': spot}")
     src.add_argument("--live", action="store_true", help="fetch LTP from Dhan by security_id")
@@ -122,13 +149,29 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
 
-    positions = json.loads(Path(a.positions).read_text())
+    plan = None
+    if a.plan is not None:
+        plan = PL.load(a.plan or None)
+        positions = [position_from_plan(plan)]
+    elif a.positions:
+        positions = json.loads(Path(a.positions).read_text())
+    else:
+        ap.error("give --positions or --plan")
     quotes = json.loads(Path(a.quotes).read_text()) if a.quotes else (live_quotes(positions) if a.live else {})
+    if plan is not None and a.ltp is not None:
+        quotes[plan["id"]] = a.ltp
     spot = a.spot or quotes.get("SPOT")
     now = to_ist(a.now) if a.now else datetime.now(IST)
     cfg = {"square_off": parse_hhmm(a.square_off), "expiry_cutoff": parse_hhmm(a.expiry_cutoff)}
     results = [evaluate(p, quotes.get(p.get("id")), spot, now, cfg) for p in positions]
-    if a.update:
+    if a.update and plan is not None:
+        r = results[0]
+        ex = {"checked_at": now.isoformat(timespec="minutes"), "ltp": r["ltp"], "action": r["action"],
+              "reason": r["reason"], "high_water": r.get("high_water", positions[0].get("high_water")),
+              "stop": r.get("new_stop") or positions[0]["stop"]}
+        PL.add_section(plan, "exit", ex, "nse-exit-manager")
+        PL.save(plan, a.plan or None)
+    elif a.update:
         for p, r in zip(positions, results):
             p["high_water"] = r.get("high_water", p.get("high_water"))
             if r.get("new_stop"):

@@ -23,3 +23,6 @@ python3 scripts/plan.py --symbol TCS --pivot 4200 --stop 4050 --capital 500000 -
 
 ## Output
 Per stock: the action (WAIT with the buy-stop, IN BUY ZONE, or SKIP), entry, stop, targets, shares, and the binding limit. Then total risk if every plan triggers. If it exceeds about 5-6% of capital, suggest taking only the best two or three. The skill never places orders: the user enters the buy-stop and stop-loss (or a Dhan forever/GTT order) themselves. Record taken trades with nse-trade-journal.
+
+## Handing off a plan
+Add `--write-plan SYMBOL` to save one breakout as `~/.nse-trading/plan.json` (delivery equity, long, entry, stop, 2R target, the share count as its size). Then `check.py --plan` (circuit breaker), `journal.py add --plan` and `check_exits.py --plan` can pick it up.

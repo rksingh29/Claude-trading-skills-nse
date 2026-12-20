@@ -5,6 +5,7 @@
   plan.py --symbol DIXON --capital 1000000                 # pivot/stop from recent candles
   plan.py --from-vcp vcp.json --capital 1000000 --size-factor 0.75
   plan.py --symbol TCS --pivot 4200 --stop 4050 --capital 500000 --json
+  plan.py --symbol DIXON --capital 1000000 --write-plan DIXON  # save as ~/.nse-trading/plan.json
 
 Entry = pivot + --buffer-pct (0.1%). Stop = given, else the lower of the
 last 10-session low and entry - 2 x ATR(14), capped at --max-stop-pct (8%).
@@ -23,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nse_core import charges as ch, indicators as I, market as M, screen as S  # noqa: E402
+from nse_core import charges as ch, indicators as I, market as M, plan as PL, screen as S  # noqa: E402
 
 
 def tick_round(x: float, tick: float = 0.05, up: bool = True) -> float:
@@ -134,9 +135,26 @@ def run(a) -> dict:
                 raise SystemExit(f"ERROR: no candles for {a.symbol} ({e}); pass --pivot and --stop")
         plans.append(plan_one(a.symbol.upper(), a, rows, a.pivot, a.stop, master))
     total_risk = sum(p["risk_rs"] for p in plans)
-    return {"capital": a.capital, "risk_pct": a.risk_pct, "size_factor": a.size_factor, "plans": plans,
+    written = write_plan(a, plans) if a.write_plan else None
+    return {"plan_written": written, "capital": a.capital, "risk_pct": a.risk_pct, "size_factor": a.size_factor, "plans": plans,
             "total_risk_rs": total_risk, "total_risk_pct": round(100 * total_risk / a.capital, 2),
             "notes": src.notes}
+
+
+def write_plan(a, plans: list[dict]) -> str:
+    """Save one breakout as plan.json (swing, delivery equity, no intraday square-off)."""
+    x = next((p for p in plans if p["symbol"] == a.write_plan.upper()), None)
+    if not x:
+        raise SystemExit(f"ERROR: no plan for {a.write_plan}")
+    p = PL.new(x["symbol"], "equity", "long", x["entry"], x["stop"], x["targets"]["2R"],
+               created_by="nse-breakout-planner", setup="breakout", status="armed", pivot=x["pivot"],
+               targets=x["targets"], buy_zone=x["buy_zone"], futures=x.get("futures"))
+    p["square_off"] = None
+    PL.add_section(p, "size", {"capital": a.capital, "risk_pct": a.risk_pct, "size_factor": a.size_factor,
+                               "lots": x["shares"], "lot_size": 1, "quantity": x["shares"], "risk_rs": x["risk_rs"]},
+                   "nse-breakout-planner")
+    p["qty"] = x["shares"]
+    return str(PL.save(p, a.plan_path))
 
 
 def to_markdown(d: dict) -> str:
@@ -156,6 +174,8 @@ def to_markdown(d: dict) -> str:
              "(fast movers) or 21-day EMA; exit if the breakout closes back below the pivot within 3 sessions.")
     if d["notes"]:
         L += ["", "Notes: " + " | ".join(d["notes"])]
+    if d.get("plan_written"):
+        L += ["", f"Saved plan: {d['plan_written']}. Next: `check.py --plan` (circuit breaker), `journal.py add --plan`."]
     return "\n".join(L)
 
 
@@ -173,6 +193,8 @@ def main(argv=None):
     p.add_argument("--max-adv-pct", type=float, default=2.0, help="max %% of 20-day average traded value")
     p.add_argument("--pivot-lookback", type=int, default=20)
     p.add_argument("--brokerage", type=float)
+    p.add_argument("--write-plan", metavar="SYMBOL", help="save this symbol's plan as plan.json for the other skills")
+    p.add_argument("--plan-path", help="where to save it (default ~/.nse-trading/plans/<id>.json + plan.json)")
     p.add_argument("--json", action="store_true")
     M.add_source_args(p)
     a = p.parse_args(argv)

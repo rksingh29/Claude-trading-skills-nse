@@ -40,6 +40,11 @@ PLUGINS = {
                     ["nse-fno-tax-helper", "nse-technical-analyst", "nse-scenario-analyzer", "nse-volatility-target-sizer",
                      "nse-pair-trade-screener", "nse-edge-research", "nse-weekly-digest", "nse-economic-calendar",
                      "nse-dividend-screener"]),
+    "nse-intraday": ("NSE intraday: opening-range breakout scanner and entry timer for Nifty, Bank Nifty and F&O "
+                     "stocks, and a time machine that replays the rest of the day to give target-first, stop-first "
+                     "and square-off odds for a plan. Plans hand off to the sizer, circuit breaker, journal and "
+                     "exit manager through plan.json. Never places orders.",
+                     ["nse-orb-scanner", "nse-intraday-time-machine"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

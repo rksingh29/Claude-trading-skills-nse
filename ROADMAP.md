@@ -39,6 +39,18 @@ See PORTING.md for the skill-by-skill map. Built: nse-fno-tax-helper, nse-techni
 - The instrument master (`api-scrip-master.csv`) changes daily for F&O. `market.ensure_master` re-downloads it when older than 20 hours and falls back to the cached copy.
 - Dhan index candles carry no volume. Volume-based checks (FTD, distribution days) use index ETFs such as NIFTYBEES.
 
-## After v1.0
+## Phase 5: intraday ORB, time machine and plan handoffs (plugin `nse-intraday`, v1.1, done)
+Ideas borrowed from [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill) (MIT), rebuilt for NSE F&O on Dhan, still with no order placement.
+| New piece | Idea from | NSE version |
+|---|---|---|
+| nse-orb-scanner | trader-scanner, trader-entry | Opening-range breakouts on Nifty and Bank Nifty futures and F&O stocks from Dhan 1/5-minute candles, with an entry timer (no entries after a cut-off, re-test and volume confirmation) |
+| nse-intraday-time-machine | trader-timemachine | Monte Carlo of the rest of today for one futures, stock or option plan by resampling the instrument's own 5-minute bars from the last 60 sessions; odds of target first, stop first, or square-off at 15:15, plus a history replay of the same ORB rule |
+| plan.json handoffs | trader/plan.json | `nse_core.plan`: one plan file passed scan → time machine → size → risk check → journal → exit manager, each skill adding its section |
+
+Wired into plan.json: nse-breakout-planner (`--write-plan`), nse-position-sizer (`size.py plan`), nse-drawdown-circuit-breaker (`--plan`), nse-trade-journal (`add --plan`), nse-exit-manager (`--plan`).
+Not borrowed (yet): price and IST-clock alerts, news monitor, bulk/block-deal tracker.
+
+## After v1.1
+- First live run of the intraday pieces: Dhan intraday candles for index futures (`oi` flag), the 90-day request cap, and front-month resolution near expiry.
 - First live run against Dhan (chains, candles, intraday OI, instrument master) and fixes from it.
 - Add FY 2027-28 RBI dates and update tax rules after Budget 2027 (the monthly reference-data check covers this).

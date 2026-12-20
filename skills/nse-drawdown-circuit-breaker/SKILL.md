@@ -33,3 +33,6 @@ Open trades count their planned risk (entry-to-stop) against the remaining daily
 State the decision first, in one line with the reason, then the table. On HALT, don't help the user find a way around the rule within the same day. If the user wants to change a rule, suggest doing it outside market hours and saving it in the rules file, so the change is deliberate.
 
 This tool records and advises. It does not block orders at the broker. Dhan's own kill switch and P&L-based exit can enforce a hard stop at the broker level.
+
+## Checking one plan.json
+`python3 scripts/check.py --capital 500000 --plan` also checks the latest `~/.nse-trading/plan.json` (or `--plan PATH`) and saves a `risk_check` into it: **PASS** (fits today's remaining risk), **REDUCE** (too big, or not yet cut to the size factor; shows the largest quantity that fits), or **BLOCK** (HALT today). Run it after `size.py plan`, or before it so the sizer picks up the size factor.

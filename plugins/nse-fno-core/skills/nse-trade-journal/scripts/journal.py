@@ -5,6 +5,7 @@ after charges and R-multiple, and review stats and postmortems.
   journal.py add   --underlying NIFTY --instrument option --contract "NIFTY 22DEC26 26000 CE" \
                    --side long --lots 2 --entry 120 --stop 85 --target 190 --setup orb-breakout \
                    --thesis "ORB above 26050 with rising OI on puts"
+  journal.py add   --plan [PATH]          # log ~/.nse-trading/plan.json (flags given still override it)
   journal.py close --id 20261220-ab12cd --exit 168 --reason target --mae 104 --mfe 175
   journal.py list  [--status open|closed] [--since 2026-12-01]
   journal.py stats [--since 2026-12-01] [--by setup|underlying|weekday|month]
@@ -21,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nse_core import contracts, journal as J  # noqa: E402
+from nse_core import contracts, journal as J, plan as PL  # noqa: E402
 from nse_core.timeutil import IST, parse_date  # noqa: E402
 
 
@@ -29,7 +30,33 @@ def _now(s=None):
     return (datetime.fromisoformat(s).replace(tzinfo=IST) if s else datetime.now(IST)).isoformat(timespec="seconds")
 
 
+def _from_plan(a):
+    """Fill missing add flags from a plan.json."""
+    p = PL.load(a.plan or None)
+    if p.get("journal_id"):
+        raise SystemExit(f"plan {p['id']} is already journalled as {p['journal_id']}")
+    fill = {"underlying": p.get("underlying") or p["symbol"], "instrument": p["instrument"], "side": p["side"],
+            "contract": p.get("contract"), "entry": p["entry"], "stop": p["stop"], "target": p.get("target"),
+            "setup": p.get("setup"), "qty": (p.get("size") or {}).get("quantity") or p.get("qty"),
+            "thesis": p.get("thesis")}
+    if p["instrument"] == "option" and not fill["contract"]:
+        o = p["option"]
+        fill["contract"] = f"{fill['underlying']} {o['expiry']} {o['strike']:g} {o['option_type']}"
+    for k, v in fill.items():
+        if getattr(a, k, None) in (None, "") and v not in (None, ""):
+            setattr(a, k, v)
+    tm = p.get("timemachine")
+    if tm and not a.notes:
+        a.notes = f"time machine {tm.get('verdict')}: {tm['mc'].get('p_target')}% target / {tm['mc'].get('p_stop')}% stop"
+    return p
+
+
 def cmd_add(a):
+    p = _from_plan(a) if a.plan is not None else None
+    if a.underlying is None or a.entry is None:
+        raise SystemExit("give --underlying and --entry, or --plan")
+    a.instrument = a.instrument or "option"
+    a.side = a.side or "long"
     rows = J.load(a.journal)
     qty = a.qty
     if a.lots:
@@ -44,9 +71,15 @@ def cmd_add(a):
     if a.stop:
         row["risk_rs"] = round(abs(a.entry - a.stop) * qty, 2)
     rows.append(row)
-    p = J.save(rows, a.journal)
-    print(json.dumps({"added": row["id"], "journal": str(p), "qty": qty,
-                      "risk_rs": row.get("risk_rs")}, indent=2))
+    jp = J.save(rows, a.journal)
+    out = {"added": row["id"], "journal": str(jp), "qty": qty, "risk_rs": row.get("risk_rs")}
+    if p is not None:
+        p["journal_id"] = row["id"]
+        p["status"] = "open"
+        p.setdefault("history", []).append("nse-trade-journal")
+        out["plan_written"] = str(PL.save(p, a.plan or None))
+    print(json.dumps(out, indent=2))
+    return out
 
 
 def _find(rows, tid):
@@ -165,11 +198,12 @@ def main(argv=None):
     p.add_argument("--journal", help="journal CSV (default ~/.nse-trading/journal.csv or $NSE_JOURNAL)")
     sub = p.add_subparsers(dest="cmd", required=True)
     ad = sub.add_parser("add")
-    ad.add_argument("--underlying", required=True)
-    ad.add_argument("--instrument", choices=["option", "future", "equity", "equity_intraday"], default="option")
-    ad.add_argument("--contract"); ad.add_argument("--side", choices=["long", "short"], default="long")
+    ad.add_argument("--plan", nargs="?", const="", help="take the trade from a plan.json (default ~/.nse-trading/plan.json)")
+    ad.add_argument("--underlying")
+    ad.add_argument("--instrument", choices=["option", "future", "equity", "equity_intraday"])
+    ad.add_argument("--contract"); ad.add_argument("--side", choices=["long", "short"])
     ad.add_argument("--qty", type=int); ad.add_argument("--lots", type=int); ad.add_argument("--lot-size", type=int)
-    ad.add_argument("--entry", type=float, required=True); ad.add_argument("--stop", type=float)
+    ad.add_argument("--entry", type=float); ad.add_argument("--stop", type=float)
     ad.add_argument("--target", type=float); ad.add_argument("--setup"); ad.add_argument("--thesis")
     ad.add_argument("--tags"); ad.add_argument("--notes"); ad.add_argument("--at", help="ISO time, default now (IST)")
     ad.set_defaults(fn=cmd_add)

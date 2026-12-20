@@ -55,6 +55,23 @@ Screeners take `--universe nifty50`, `nifty100`, `nifty200`, `nifty500`, `niftyn
 | `nse-economic-calendar` | RBI MPC, CPI, GDP, PMI, Budget, expiries and holidays, plus your own events, with expiry-clash flags |
 | `nse-dividend-screener` | Yield, payout record, DPS growth and cuts from NSE corporate actions; upcoming ex-dates; dividend pullbacks |
 
+### Plugin `nse-intraday` (v1.1: ORB, time machine, plan handoffs)
+| Skill | What it does |
+|---|---|
+| `nse-orb-scanner` | Opening-range breakouts on Nifty and Bank Nifty futures and F&O stocks from Dhan 1/5-minute candles: forming, armed, triggered or expired, with volume and VWAP confirmation, retest mode, range-vs-ATR filter, entry cut-off, 2R target |
+| `nse-intraday-time-machine` | Replays the rest of today 10,000 times from the instrument's own last 60 sessions of 5-minute bars: odds of target first, stop first or open at the 15:15 square-off, expected R, price fan; options repriced with Black-Scholes; ORB history replay |
+
+**plan.json handoffs.** One trade plan passes from skill to skill, each adding its own section, in `~/.nse-trading/plan.json` (history in `~/.nse-trading/plans/`):
+```bash
+orb.py --symbols NIFTY --write-plan NIFTY            # or breakout planner: plan.py --symbol DIXON --capital 1000000 --write-plan DIXON
+timemachine.py --write                               # + "timemachine": odds and verdict
+size.py plan --capital 1000000 --risk-pct 0.5        # + "size": lots and quantity (uses risk_check's size factor)
+check.py --capital 1000000 --plan                    # + "risk_check": PASS / REDUCE / BLOCK against today's loss budget
+journal.py add --plan                                # logs the trade, + "journal_id"
+check_exits.py --plan --live --update                # + "exit": HOLD / EXIT / TRAIL
+```
+Nothing in the chain places an order.
+
 [PORTING.md](PORTING.md) maps all 87 upstream skills to what replaced them here, or why they were dropped.
 
 Regime skills read daily candles from `--data-dir` CSVs, then a cache in `~/.nse-trading/cache/daily/`, then Dhan. Sector indices and India VIX are looked up by name in the Dhan instrument master (downloaded and refreshed automatically when older than 20 hours); pin any id in `~/.nse-trading/index_ids.json`. FII/DII data comes from NSE files the user downloads, because Dhan doesn't carry it.
@@ -80,13 +97,15 @@ claude plugin install nse-fno-core@claude-trading-skills-nse
 claude plugin install nse-market-regime@claude-trading-skills-nse
 claude plugin install nse-screeners@claude-trading-skills-nse
 claude plugin install nse-toolkit@claude-trading-skills-nse
+claude plugin install nse-intraday@claude-trading-skills-nse
 ```
 **Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (plus `images.dhan.co` for the instrument master and `www.niftyindices.com` for index constituents) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
 
 ## Develop
 ```
 core/nse_core/        shared library: Dhan client, contracts and expiries, charges, greeks, journal, io,
-                      indicators, market (index ids, universes, cached candles), participants (NSE reports), screen (universes, RS rating, trend template)
+                      indicators, market (index ids, universes, cached candles), participants (NSE reports), screen (universes, RS rating, trend template),
+                      plan (plan.json handoffs), intraday (session bars, opening range, VWAP, front-month futures)
 skills/<name>/        SKILL.md + scripts/ (+ a vendored copy of nse_core) + references/
 tests/                pytest, with fixtures in Dhan's response format
 scripts/build.py      sync core into skills → dist/*.skill → plugins/ + .claude-plugin/marketplace.json

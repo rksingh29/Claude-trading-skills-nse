@@ -45,3 +45,6 @@ Add `--json` for machine-readable output, `--brokerage N` for your rupees per or
 A table: recommended lots or shares, quantity, rupee risk at the stop, outlay or margin, the constraint that limited the size, and any warning. Present the recommended size first, then one line on what limited it.
 
 This is a planning calculator, not advice. It never places orders.
+
+## From a plan.json
+`python3 scripts/size.py plan --capital 1000000 --risk-pct 0.5` sizes the latest `~/.nse-trading/plan.json` (from nse-orb-scanner or nse-breakout-planner; `--plan PATH` for another). It picks option-buy, option-sell (needs `--margin-per-lot`), future or equity from the plan, applies the circuit breaker's size factor if the plan has one (or `--size-factor`), and saves `size`, `qty` and `lots` back into the plan (`--no-write` to skip).

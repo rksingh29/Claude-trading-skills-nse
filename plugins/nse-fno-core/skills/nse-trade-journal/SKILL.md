@@ -35,3 +35,6 @@ python3 scripts/journal.py postmortem --id <id>
 `id, status, opened_at, closed_at, underlying, instrument, contract, side, qty, entry, stop, target, exit, exit_reason, setup, thesis, gross_pnl, charges, net_pnl, risk_rs, r_multiple, mae, mfe, tags, notes`
 
 Charges use the April 2026 rates in `scripts/nse_core/charges.py`. Override them in `~/.nse-trading/charges.json`, for example `{"brokerage_per_order": 0}`.
+
+## From a plan.json
+`python3 scripts/journal.py add --plan` logs the latest `~/.nse-trading/plan.json` (or `--plan PATH`): underlying, instrument, contract, side, quantity from the sizer, entry, stop, target and setup come from the plan, and the time machine's odds go in the notes. Any flag given overrides the plan. The new journal id is saved back into the plan, and the plan becomes `open`. A plan can be journalled once.

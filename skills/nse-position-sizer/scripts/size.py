@@ -8,6 +8,7 @@ Examples
   size.py future --underlying BANKNIFTY --entry 59200 --stop 58900 --capital 800000
   size.py equity --symbol RELIANCE --entry 1480 --stop 1440 --capital 500000 --risk-pct 0.75
   size.py kelly --win-rate 0.42 --avg-win 2.1 --avg-loss 1.0
+  size.py plan --capital 500000 --risk-pct 0.5            # size ~/.nse-trading/plan.json and save the result into it
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nse_core import charges as ch  # noqa: E402
 from nse_core import contracts  # noqa: E402
+from nse_core import plan as PL  # noqa: E402
 
 
 def _lot(args) -> int:
@@ -158,6 +160,61 @@ def kelly(args) -> dict:
                      "to half Kelly, because win-rate estimates from short samples are noisy.")}
 
 
+def plan_size(args) -> dict:
+    """Size a plan.json from nse-orb-scanner / nse-breakout-planner and write the result back into it."""
+    p = PL.load(args.plan)
+    sf = args.size_factor
+    if sf is None and isinstance(p.get("risk_check"), dict):
+        sf = p["risk_check"].get("size_factor")
+    sf = 1.0 if sf is None else float(sf)
+    base = dict(capital=args.capital, risk_pct=args.risk_pct * sf, brokerage=args.brokerage,
+                underlying=p.get("underlying") or p["symbol"], lot_size=args.lot_size or p.get("lot_size"),
+                max_lots=args.max_lots, entry=p["entry"], stop=p["stop"], target=p.get("target"),
+                margin_per_lot=args.margin_per_lot, max_margin_pct=args.max_margin_pct, side=p["side"],
+                symbol=p["symbol"], atr=None, atr_mult=2.0, max_position_pct=args.max_position_pct,
+                max_capital_pct=args.max_capital_pct, intraday=p["instrument"] == "equity_intraday")
+    ns = argparse.Namespace(**base)
+    inst = p["instrument"]
+    note = None
+    if inst in ("future", "option") and not ns.lot_size:
+        try:
+            contracts.spec(ns.underlying)
+        except KeyError:
+            raise SystemExit(f"{ns.underlying} is not an index: pass --lot-size for stock F&O")
+    if inst == "future":
+        out = future(ns)
+    elif inst == "option" and p["side"] == "long":
+        out = option_buy(ns)
+    elif inst == "option":
+        if not args.margin_per_lot:
+            raise SystemExit("a short option plan needs --margin-per-lot (from Dhan's margin calculator)")
+        ns.premium, ns.stop_premium = p["entry"], p["stop"]
+        out = option_sell(ns)
+    else:
+        if p["side"] == "short":
+            if inst == "equity":
+                raise SystemExit("short delivery equity is not possible in the cash market; use futures")
+            ns.stop = 2 * p["entry"] - p["stop"]  # mirror: same distance, so the same share count
+            note = "Short intraday equity sized as the mirror-image long (same stop distance)."
+        out = equity(ns)
+        out["recommended_lots"] = out["recommended_shares"]
+        out["quantity"] = out["recommended_shares"]
+        out["lot_size"] = 1
+    if note:
+        out["note"] = note
+    out["mode"] = f"plan:{out['mode']}"
+    out["size_factor"] = sf
+    size = {"capital": args.capital, "risk_pct": round(args.risk_pct * sf, 4), "size_factor": sf,
+            "lots": out["recommended_lots"], "lot_size": out.get("lot_size", 1), "quantity": out["quantity"],
+            "risk_rs": out.get("max_loss_at_stop_rs")}
+    PL.add_section(p, "size", size, "nse-position-sizer")
+    p["qty"] = out["quantity"]; p["lots"] = out["recommended_lots"]
+    if args.write:
+        out["plan_written"] = str(PL.save(p, args.plan))
+    out["plan_id"] = p.get("id")
+    return out
+
+
 def to_markdown(d: dict) -> str:
     lines = [f"## Position size: {d['mode']}", "", "| Item | Value |", "|---|---|"]
     for k, v in d.items():
@@ -213,6 +270,17 @@ def main(argv=None):
     k.add_argument("--win-rate", type=float, required=True); k.add_argument("--avg-win", type=float, required=True)
     k.add_argument("--avg-loss", type=float, required=True); k.add_argument("--json", action="store_true")
     k.set_defaults(fn=kelly)
+
+    pl = sub.add_parser("plan", help="size a plan.json and save the size into it")
+    pl.add_argument("--plan", help="plan file (default ~/.nse-trading/plan.json)")
+    pl.add_argument("--capital", type=float, required=True); pl.add_argument("--risk-pct", type=float, default=1.0)
+    pl.add_argument("--size-factor", type=float, help="multiply risk (default: the plan's risk_check, else 1)")
+    pl.add_argument("--brokerage", type=float); pl.add_argument("--lot-size", type=int); pl.add_argument("--max-lots", type=int)
+    pl.add_argument("--margin-per-lot", type=float); pl.add_argument("--max-margin-pct", type=float, default=50.0)
+    pl.add_argument("--max-capital-pct", type=float, default=10.0); pl.add_argument("--max-position-pct", type=float, default=20.0)
+    pl.add_argument("--no-write", dest="write", action="store_false", help="don't save the size into the plan")
+    pl.add_argument("--json", action="store_true")
+    pl.set_defaults(fn=plan_size)
 
     args = p.parse_args(argv)
     if getattr(args, "underlying", None):

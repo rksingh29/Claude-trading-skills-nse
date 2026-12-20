@@ -36,3 +36,6 @@ If no rule fires and the trailing stop moved, the action is **TRAIL** with the n
 
 ## How to report
 List EXIT actions first, each with the reason and rupee P&L. Then list TRAIL actions with the exact new stop. Keep HOLDs to one line. Don't change the user's stop or target unless they ask, except to give the trailing value they configured. Remind them to move the stop in Dhan themselves.
+
+## From a plan.json
+`python3 scripts/check_exits.py --plan --ltp 26150` (or `--live`) treats the latest `~/.nse-trading/plan.json` as one position: quantity from the sizer, stop and target from the plan, option expiry, and a spot invalidation when the plan has underlying levels. With `--update`, the result, high-water mark and any trailed stop are saved in the plan's `exit` section, and the next check uses them.

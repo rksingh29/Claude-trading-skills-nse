@@ -34,6 +34,12 @@ PLUGINS = {
                       "trade planner.",
                       ["nse-relative-strength", "nse-vcp-screener", "nse-momentum-burst", "nse-breakout-planner",
                        "nse-canslim-screener", "nse-earnings-reaction"]),
+    "nse-toolkit": ("NSE trader toolkit: Indian F&O tax helper, technical levels (CPR, pivots), scenario stress tests, "
+                    "volatility-target sizing, pair trades, edge research, weekly digest, India economic calendar and "
+                    "dividend screener.",
+                    ["nse-fno-tax-helper", "nse-technical-analyst", "nse-scenario-analyzer", "nse-volatility-target-sizer",
+                     "nse-pair-trade-screener", "nse-edge-research", "nse-weekly-digest", "nse-economic-calendar",
+                     "nse-dividend-screener"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

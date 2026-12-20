@@ -9,21 +9,28 @@
       "name": "nse-fno-core",
       "source": "./plugins/nse-fno-core",
       "description": "NSE F&O core: position sizing, option strategies on live Dhan chains, exits, drawdown circuit breaker, trade journal and backtest review.",
-      "version": "0.3.0",
+      "version": "1.0.0",
       "category": "productivity"
     },
     {
       "name": "nse-market-regime",
       "source": "./plugins/nse-market-regime",
       "description": "NSE market regime: breadth, index and sector trend, follow-through days, sector rotation, India VIX and IV term structure, FII/DII positioning, intraday OI build-up, and an exposure coach that combines them.",
-      "version": "0.3.0",
+      "version": "1.0.0",
       "category": "productivity"
     },
     {
       "name": "nse-screeners",
       "source": "./plugins/nse-screeners",
       "description": "NSE swing screeners on Nifty 50, Nifty 500, F&O stocks or any list: relative strength, Minervini VCP, momentum bursts and gaps, CAN SLIM, post-results drift, and a breakout trade planner.",
-      "version": "0.3.0",
+      "version": "1.0.0",
+      "category": "productivity"
+    },
+    {
+      "name": "nse-toolkit",
+      "source": "./plugins/nse-toolkit",
+      "description": "NSE trader toolkit: Indian F&O tax helper, technical levels (CPR, pivots), scenario stress tests, volatility-target sizing, pair trades, edge research, weekly digest, India economic calendar and dividend screener.",
+      "version": "1.0.0",
       "category": "productivity"
     }
   ]

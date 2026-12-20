@@ -1,0 +1,18 @@
+{
+  "name": "nse-toolkit",
+  "version": "1.0.0",
+  "description": "NSE trader toolkit: Indian F&O tax helper, technical levels (CPR, pivots), scenario stress tests, volatility-target sizing, pair trades, edge research, weekly digest, India economic calendar and dividend screener.",
+  "author": {
+    "name": "claude-trading-skills-nse"
+  },
+  "license": "MIT",
+  "keywords": [
+    "nse",
+    "nifty",
+    "options",
+    "fno",
+    "dhan",
+    "trading",
+    "india"
+  ]
+}

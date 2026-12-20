@@ -27,7 +27,9 @@ nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown
 | nse-breakout-planner | breakout-trade-planner | Entry, stop and size plan, feeding nse-position-sizer |
 | nse-earnings-reaction | earnings-trade-analyzer, pead-screener | Post-results drift on NSE results days |
 
-## Phase 4: everything else worth porting
+## Phase 4: everything else worth porting (plugin `nse-toolkit`, v1.0, done)
+See PORTING.md for the skill-by-skill map. Built: nse-fno-tax-helper, nse-technical-analyst, nse-scenario-analyzer, nse-volatility-target-sizer, nse-pair-trade-screener, nse-edge-research (ideator + edge pipeline), nse-weekly-digest (with signal-postmortem checks), nse-economic-calendar, nse-dividend-screener.
+
 - **Port**: technical-analyst (chart screenshots), scenario-analyzer, trade-hypothesis-ideator, signal-postmortem, weekly-performance-digest, volatility-target-sizer, pair-trade-screener (NSE pairs), economic-calendar (RBI, CPI, GDP, Budget), edge-* research pipeline (simplified).
 - **Replace**: US tax skills with an Indian F&O tax helper (business income, turnover for audit, ITR-3 notes); dividend skills with NSE dividend screeners.
 - **Drop**: US-only data skills (FINVIZ, IBD distribution days, US bubble detector, COT, MT5, crypto), unless asked for.
@@ -36,3 +38,7 @@ nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown
 - Dhan has no fundamentals and no market-breadth endpoint. Breadth is computed from candles over a universe list. Fundamentals come from user-supplied files or another connector.
 - The instrument master (`api-scrip-master.csv`) changes daily for F&O. `market.ensure_master` re-downloads it when older than 20 hours and falls back to the cached copy.
 - Dhan index candles carry no volume. Volume-based checks (FTD, distribution days) use index ETFs such as NIFTYBEES.
+
+## After v1.0
+- First live run against Dhan (chains, candles, intraday OI, instrument master) and fixes from it.
+- Add FY 2027-28 RBI dates and update tax rules after Budget 2027 (the monthly reference-data check covers this).

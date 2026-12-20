@@ -42,6 +42,21 @@ Inspired by [tradermonty/claude-trading-skills](https://github.com/tradermonty/c
 
 Screeners take `--universe nifty50`, `nifty100`, `nifty200`, `nifty500`, `niftynext50`, `midcap150`, `smallcap250`, `fno`, a CSV/symbols file, or a comma-separated mix. The default `nifty50,nifty500` scans the Nifty 500 and tags Nifty 50 members as N50. Named universes come from niftyindices.com constituent files, cached in `~/.nse-trading/universes/` and refreshed monthly.
 
+### Plugin `nse-toolkit` (v1.0: everything else)
+| Skill | What it does |
+|---|---|
+| `nse-fno-tax-helper` | F&O (non-speculative) and intraday (speculative) income, ICAI turnover, tax-audit and 44AA checks, loss set-off and carry-forward, new vs old regime tax, advance tax, ITR-3 and Income-tax Act 2025 notes |
+| `nse-technical-analyst` | Chart-screenshot analysis framework, plus CPR, floor pivots, Camarilla, prior day/week/month levels and swing zones from candles |
+| `nse-scenario-analyzer` | P&L grid for a book of options, futures and stocks across Nifty moves, IV shocks and days forward; Budget, RBI, election and crash presets |
+| `nse-volatility-target-sizer` | Equal-volatility sizing for stocks and index futures, or a portfolio volatility target using correlations |
+| `nse-pair-trade-screener` | Hedge ratio, ADF cointegration, half-life and z-score signals for NSE stock pairs, with lot-matched futures hedges |
+| `nse-edge-research` | Hypothesis card plus a safe event-study engine: forward returns after a condition vs baseline, after costs, with stability checks |
+| `nse-weekly-digest` | Weekly review from the journal with process checks (no stop, >1.2R losses, oversizing, overtrading, revenge trades) |
+| `nse-economic-calendar` | RBI MPC, CPI, GDP, PMI, Budget, expiries and holidays, plus your own events, with expiry-clash flags |
+| `nse-dividend-screener` | Yield, payout record, DPS growth and cuts from NSE corporate actions; upcoming ex-dates; dividend pullbacks |
+
+[PORTING.md](PORTING.md) maps all 87 upstream skills to what replaced them here, or why they were dropped.
+
 Regime skills read daily candles from `--data-dir` CSVs, then a cache in `~/.nse-trading/cache/daily/`, then Dhan. Sector indices and India VIX are looked up by name in the Dhan instrument master (downloaded and refreshed automatically when older than 20 hours); pin any id in `~/.nse-trading/index_ids.json`. FII/DII data comes from NSE files the user downloads, because Dhan doesn't carry it.
 
 ## Setup
@@ -64,6 +79,7 @@ claude plugin marketplace add <your-github-user>/claude-trading-skills-nse   # o
 claude plugin install nse-fno-core@claude-trading-skills-nse
 claude plugin install nse-market-regime@claude-trading-skills-nse
 claude plugin install nse-screeners@claude-trading-skills-nse
+claude plugin install nse-toolkit@claude-trading-skills-nse
 ```
 **Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (plus `images.dhan.co` for the instrument master and `www.niftyindices.com` for index constituents) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
 

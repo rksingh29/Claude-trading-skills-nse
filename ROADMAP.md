@@ -17,10 +17,10 @@ nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown
 | nse-exposure-coach | exposure-coach | Combines regime signals into a suggested exposure and size factor |
 | nse-intraday-oi-monitor | (new) | Intraday OI build-up (long buildup, short covering, and so on) on index futures and options |
 
-## Phase 3: swing screeners (plugin `nse-screeners`)
+## Phase 3: swing screeners (plugin `nse-screeners`, v0.3, done)
 | New skill | Idea from the original | NSE version |
 |---|---|---|
-| nse-vcp-screener | vcp-screener | Minervini VCP on the Nifty 500 or F&O stock list |
+| nse-vcp-screener | vcp-screener | Minervini VCP on Nifty 50, Nifty 500, the F&O list or any list |
 | nse-canslim-screener | canslim-screener | CAN SLIM using quarterly results the user supplies (Dhan has no fundamentals) |
 | nse-relative-strength | relative-strength-ranker | RS vs Nifty 500 over 3, 6 and 12 months |
 | nse-momentum-burst | stockbee momentum/episodic-pivot | 4% breakout and gap screens on F&O stocks |

@@ -1,0 +1,18 @@
+{
+  "name": "nse-screeners",
+  "version": "0.3.0",
+  "description": "NSE swing screeners on Nifty 50, Nifty 500, F&O stocks or any list: relative strength, Minervini VCP, momentum bursts and gaps, CAN SLIM, post-results drift, and a breakout trade planner.",
+  "author": {
+    "name": "claude-trading-skills-nse"
+  },
+  "license": "MIT",
+  "keywords": [
+    "nse",
+    "nifty",
+    "options",
+    "fno",
+    "dhan",
+    "trading",
+    "india"
+  ]
+}

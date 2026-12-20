@@ -29,6 +29,11 @@ PLUGINS = {
                           "exposure coach that combines them.",
                           ["nse-market-breadth", "nse-uptrend-analyzer", "nse-ftd-detector", "nse-sector-rotation",
                            "nse-vix-regime", "nse-fii-dii-flows", "nse-exposure-coach", "nse-intraday-oi-monitor"]),
+    "nse-screeners": ("NSE swing screeners on Nifty 50, Nifty 500, F&O stocks or any list: relative strength, "
+                      "Minervini VCP, momentum bursts and gaps, CAN SLIM, post-results drift, and a breakout "
+                      "trade planner.",
+                      ["nse-relative-strength", "nse-vcp-screener", "nse-momentum-burst", "nse-breakout-planner",
+                       "nse-canslim-screener", "nse-earnings-reaction"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

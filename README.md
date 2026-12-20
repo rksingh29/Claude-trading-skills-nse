@@ -30,6 +30,18 @@ Inspired by [tradermonty/claude-trading-skills](https://github.com/tradermonty/c
 | `nse-exposure-coach` | Combines all of the above (and the circuit breaker) into an exposure range and a size factor for nse-position-sizer |
 | `nse-intraday-oi-monitor` | Long/short build-up, covering and unwinding on index futures from Dhan intraday OI, and strike-wise call/put writing from chain snapshots |
 
+### Plugin `nse-screeners` (v0.3: swing screeners)
+| Skill | What it does |
+|---|---|
+| `nse-relative-strength` | IBD-style 1-99 RS rating vs Nifty 500, 1-12 month relative returns, RS-line new highs, strongest industries |
+| `nse-vcp-screener` | Minervini trend template + volatility contraction base: contraction sequence, pivot, stop, risk, near misses |
+| `nse-momentum-burst` | 4% bursts on rising volume, gap-ups held above the prior high (episodic pivots), range expansions; price-band flags |
+| `nse-breakout-planner` | Buy-stop entry, stop, 2R/3R targets, buy zone and share count after delivery charges, liquidity and position caps; reads VCP output |
+| `nse-canslim-screener` | CAN SLIM letters from user-supplied quarterly EPS/sales (and optional shareholding), price and RS from candles |
+| `nse-earnings-reaction` | Results-day gap and volume, 5/10/20-session drift, current PEAD candidates, drift stats by reaction size |
+
+Screeners take `--universe nifty50`, `nifty100`, `nifty200`, `nifty500`, `niftynext50`, `midcap150`, `smallcap250`, `fno`, a CSV/symbols file, or a comma-separated mix. The default `nifty50,nifty500` scans the Nifty 500 and tags Nifty 50 members as N50. Named universes come from niftyindices.com constituent files, cached in `~/.nse-trading/universes/` and refreshed monthly.
+
 Regime skills read daily candles from `--data-dir` CSVs, then a cache in `~/.nse-trading/cache/daily/`, then Dhan. Sector indices and India VIX are looked up by name in the Dhan instrument master (downloaded and refreshed automatically when older than 20 hours); pin any id in `~/.nse-trading/index_ids.json`. FII/DII data comes from NSE files the user downloads, because Dhan doesn't carry it.
 
 ## Setup
@@ -51,13 +63,14 @@ Regime skills read daily candles from `--data-dir` CSVs, then a cache in `~/.nse
 claude plugin marketplace add <your-github-user>/claude-trading-skills-nse   # or a local path to this folder
 claude plugin install nse-fno-core@claude-trading-skills-nse
 claude plugin install nse-market-regime@claude-trading-skills-nse
+claude plugin install nse-screeners@claude-trading-skills-nse
 ```
-**Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (and `images.dhan.co` for the instrument master) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
+**Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (plus `images.dhan.co` for the instrument master and `www.niftyindices.com` for index constituents) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
 
 ## Develop
 ```
 core/nse_core/        shared library: Dhan client, contracts and expiries, charges, greeks, journal, io,
-                      indicators, market (index ids, universes, cached candles), participants (NSE reports)
+                      indicators, market (index ids, universes, cached candles), participants (NSE reports), screen (universes, RS rating, trend template)
 skills/<name>/        SKILL.md + scripts/ (+ a vendored copy of nse_core) + references/
 tests/                pytest, with fixtures in Dhan's response format
 scripts/build.py      sync core into skills → dist/*.skill → plugins/ + .claude-plugin/marketplace.json

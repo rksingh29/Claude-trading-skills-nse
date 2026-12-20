@@ -24,6 +24,11 @@ PLUGINS = {
                      "drawdown circuit breaker, trade journal and backtest review.",
                      ["nse-position-sizer", "nse-options-strategy-advisor", "nse-exit-manager",
                       "nse-drawdown-circuit-breaker", "nse-trade-journal", "nse-backtest-expert"]),
+    "nse-market-regime": ("NSE market regime: breadth, index and sector trend, follow-through days, sector rotation, "
+                          "India VIX and IV term structure, FII/DII positioning, intraday OI build-up, and an "
+                          "exposure coach that combines them.",
+                          ["nse-market-breadth", "nse-uptrend-analyzer", "nse-ftd-detector", "nse-sector-rotation",
+                           "nse-vix-regime", "nse-fii-dii-flows", "nse-exposure-coach", "nse-intraday-oi-monitor"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

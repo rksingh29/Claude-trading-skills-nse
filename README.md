@@ -6,7 +6,9 @@ Inspired by [tradermonty/claude-trading-skills](https://github.com/tradermonty/c
 
 > These skills analyse, size and record. None of them places, changes or cancels orders. Not investment advice.
 
-## Skills (v0.1: F&O core)
+## Skills
+
+### Plugin `nse-fno-core` (v0.1: F&O core)
 | Skill | What it does |
 |---|---|
 | `nse-position-sizer` | Lots or shares from a rupee risk budget, after charges, for option buying, option selling (with margin), futures, equity and Kelly sizing |
@@ -15,6 +17,20 @@ Inspired by [tradermonty/claude-trading-skills](https://github.com/tradermonty/c
 | `nse-drawdown-circuit-breaker` | ALLOW / REDUCE / HALT for today from journal P&L: daily, weekly and monthly loss limits, losing streak, trades per day |
 | `nse-trade-journal` | Logs each trade with its thesis, closes it with net P&L, R-multiple and MAE/MFE, and gives stats by setup, weekday or month, plus postmortems |
 | `nse-backtest-expert` | Re-costs backtest or journal trades with Indian charges and slippage; reports PF, expectancy, drawdown, a bootstrap drawdown, 2x/3x slippage stress, results by weekday and expiry day, and NSE regime-break warnings |
+
+### Plugin `nse-market-regime` (v0.2: market regime)
+| Skill | What it does |
+|---|---|
+| `nse-market-breadth` | Advances/declines, % above 20/50/200-DMA, 52-week highs and lows, breadth thrust and divergence over the Nifty 500, the F&O list or any stock list |
+| `nse-uptrend-analyzer` | 0-100 trend score and stage for Nifty, Bank Nifty, Fin Nifty, Midcap Select, Nifty 500 and 16 sector indices |
+| `nse-ftd-detector` | Corrections, rally attempts, follow-through days, failures and distribution days, with volume from NIFTYBEES/BANKBEES |
+| `nse-sector-rotation` | Sector RS vs Nifty over 1W-6M, RRG-style quadrants with a 4-week trail, risk-on vs defensive tone |
+| `nse-vix-regime` | India VIX band, percentile and spikes, VIX vs realised vol, implied Nifty moves, ATM IV term structure, and a premium-selling call |
+| `nse-fii-dii-flows` | FII/DII/Pro/Client positioning from NSE participant-wise OI files, and FII/DII cash flows |
+| `nse-exposure-coach` | Combines all of the above (and the circuit breaker) into an exposure range and a size factor for nse-position-sizer |
+| `nse-intraday-oi-monitor` | Long/short build-up, covering and unwinding on index futures from Dhan intraday OI, and strike-wise call/put writing from chain snapshots |
+
+Regime skills read daily candles from `--data-dir` CSVs, then a cache in `~/.nse-trading/cache/daily/`, then Dhan. Sector indices and India VIX are looked up by name in the Dhan instrument master (downloaded and refreshed automatically when older than 20 hours); pin any id in `~/.nse-trading/index_ids.json`. FII/DII data comes from NSE files the user downloads, because Dhan doesn't carry it.
 
 ## Setup
 1. **Dhan credentials** (for live chains and quotes). Generate an access token on web.dhan.co (Profile → DhanHQ Trading APIs), then create `~/.nse-trading/dhan.env`:
@@ -34,12 +50,14 @@ Inspired by [tradermonty/claude-trading-skills](https://github.com/tradermonty/c
 ```bash
 claude plugin marketplace add <your-github-user>/claude-trading-skills-nse   # or a local path to this folder
 claude plugin install nse-fno-core@claude-trading-skills-nse
+claude plugin install nse-market-regime@claude-trading-skills-nse
 ```
 **Claude app**: upload each `dist/<skill>.skill` file in Customize → Skills. For live Dhan data in the app, also allow `api.dhan.co` (and `images.dhan.co` for the instrument master) in the app's network allowlist under Settings → Capabilities. Otherwise use the Dhan connector or CSVs.
 
 ## Develop
 ```
-core/nse_core/        shared library: Dhan client, contracts and expiries, charges, greeks, journal, io
+core/nse_core/        shared library: Dhan client, contracts and expiries, charges, greeks, journal, io,
+                      indicators, market (index ids, universes, cached candles), participants (NSE reports)
 skills/<name>/        SKILL.md + scripts/ (+ a vendored copy of nse_core) + references/
 tests/                pytest, with fixtures in Dhan's response format
 scripts/build.py      sync core into skills → dist/*.skill → plugins/ + .claude-plugin/marketplace.json

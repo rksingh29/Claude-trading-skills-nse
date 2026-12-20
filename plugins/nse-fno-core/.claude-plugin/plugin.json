@@ -1,6 +1,6 @@
 {
   "name": "nse-fno-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "NSE F&O core: position sizing, option strategies on live Dhan chains, exits, drawdown circuit breaker, trade journal and backtest review.",
   "author": {
     "name": "claude-trading-skills-nse"

@@ -9,7 +9,14 @@
       "name": "nse-fno-core",
       "source": "./plugins/nse-fno-core",
       "description": "NSE F&O core: position sizing, option strategies on live Dhan chains, exits, drawdown circuit breaker, trade journal and backtest review.",
-      "version": "0.1.0",
+      "version": "0.2.0",
+      "category": "productivity"
+    },
+    {
+      "name": "nse-market-regime",
+      "source": "./plugins/nse-market-regime",
+      "description": "NSE market regime: breadth, index and sector trend, follow-through days, sector rotation, India VIX and IV term structure, FII/DII positioning, intraday OI build-up, and an exposure coach that combines them.",
+      "version": "0.2.0",
       "category": "productivity"
     }
   ]

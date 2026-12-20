@@ -5,7 +5,7 @@ Each phase ships as `.skill` files plus a Claude Code plugin, built on `core/nse
 ## Phase 1: F&O core (v0.1, done)
 nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown-circuit-breaker, nse-trade-journal, nse-backtest-expert.
 
-## Phase 2: market regime (plugin `nse-market-regime`)
+## Phase 2: market regime (plugin `nse-market-regime`, v0.2, done)
 | New skill | Idea from the original | NSE version |
 |---|---|---|
 | nse-market-breadth | market-breadth-analyzer | Nifty 500 advance/decline, % above 20/50/200 DMA, new highs and lows, from Dhan daily candles |
@@ -34,4 +34,5 @@ nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown
 
 ## Data notes
 - Dhan has no fundamentals and no market-breadth endpoint. Breadth is computed from candles over a universe list. Fundamentals come from user-supplied files or another connector.
-- The instrument master (`api-scrip-master.csv`) changes daily for F&O. Phase 2 adds a cached download with a freshness check.
+- The instrument master (`api-scrip-master.csv`) changes daily for F&O. `market.ensure_master` re-downloads it when older than 20 hours and falls back to the cached copy.
+- Dhan index candles carry no volume. Volume-based checks (FTD, distribution days) use index ETFs such as NIFTYBEES.

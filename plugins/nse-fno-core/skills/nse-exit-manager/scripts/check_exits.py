@@ -87,7 +87,7 @@ def evaluate(pos: dict, ltp: float | None, spot: float | None, now: datetime, cf
         (is_long_option and expiry_today and t_now >= cfg["expiry_cutoff"], "EXIT",
          f"expiry day after {cfg['expiry_cutoff'].strftime('%H:%M')}: long option time value collapsing"),
         (held_min is not None and pos.get("max_hold_minutes") and held_min >= float(pos["max_hold_minutes"]),
-         "EXIT", f"held {held_min:.0f} min, max {pos.get('max_hold_minutes')}"),
+         "EXIT", f"held {held_min:.0f} min, max {pos.get('max_hold_minutes')}" if held_min is not None else ""),
         (is_long_option and held_min is not None and pos.get("max_hold_minutes")
          and held_min >= 0.5 * float(pos["max_hold_minutes"]) and pnl_pts < 0, "TIGHTEN",
          "long option below entry after half the planned hold: theta is working against it"),
@@ -98,6 +98,8 @@ def evaluate(pos: dict, ltp: float | None, spot: float | None, now: datetime, cf
             break
     if res["action"] == "HOLD" and res["new_stop"]:
         res.update(action="TRAIL", reason=f"raise stop to {res['new_stop']}")
+    elif res["action"] == "HOLD" and stop is None:
+        res.update(action="SET STOP", reason="no stop for this position: add one in the journal or the positions file")
     return res
 
 

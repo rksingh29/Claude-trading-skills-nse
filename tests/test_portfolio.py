@@ -177,3 +177,17 @@ def test_stock_candles_load_master_on_demand(monkeypatch):
     assert src._resolve("SBIN")[:2] == ("3045", "NSE_EQ")
     src._resolve("SBIN")
     assert calls == [1]  # loaded once
+
+
+def test_exit_manager_handles_broker_position_without_stop(tmp_path):
+    """A Dhan position with no stop (and no entry time) gets SET STOP instead of a crash."""
+    pos = [{"id": "dhan-64101", "contract": "NIFTY-Dec2026-25950-CE", "instrument": "option", "side": "short",
+            "qty": 65, "entry": 139.9, "security_id": "64101", "segment": "NSE_FNO", "intraday": False,
+            "expiry": "2026-12-22", "needs_stop": True}]
+    (tmp_path / "p.json").write_text(json.dumps(pos))
+    (tmp_path / "q.json").write_text(json.dumps({"dhan-64101": 126.4}))
+    script = ROOT / "skills" / "nse-exit-manager" / "scripts" / "check_exits.py"
+    r = subprocess.run([sys.executable, "-I", str(script), "--positions", str(tmp_path / "p.json"), "--quotes",
+                        str(tmp_path / "q.json"), "--now", "2026-12-21T11:00", "--json"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)[0]["action"] == "SET STOP"

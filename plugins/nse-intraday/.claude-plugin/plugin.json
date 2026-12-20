@@ -1,6 +1,6 @@
 {
   "name": "nse-intraday",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "NSE intraday: opening-range breakout scanner and entry timer for Nifty, Bank Nifty and F&O stocks, and a time machine that replays the rest of the day to give target-first, stop-first and square-off odds for a plan. Plans hand off to the sizer, circuit breaker, journal and exit manager through plan.json. Never places orders.",
   "author": {
     "name": "claude-trading-skills-nse"

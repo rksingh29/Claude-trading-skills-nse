@@ -7,13 +7,17 @@ Endpoints mirror Dhan's official Python SDK (dhanhq 2.3.0):
   POST /optionchain              live chain with greeks, IV, OI
   POST /optionchain/expirylist   expiry dates for an underlying
   POST /marketfeed/ltp | /ohlc | /quote
+  GET  /positions | /holdings | /fundlimit | /trades   (read-only portfolio)
 
 Credentials: DHAN_CLIENT_ID and DHAN_ACCESS_TOKEN environment variables
 (or ~/.nse-trading/dhan.env with KEY=VALUE lines). The token is never
 printed or written to output files.
 
 This client deliberately has no order-placement methods: the skills in
-this project analyse and plan; they never trade.
+this project analyse and plan; they never trade. Every request goes through
+an allowlist (READ_ONLY_POST, READ_ONLY_GET); anything else, such as
+/orders, DELETE /positions or /positions/convert, is refused before it
+leaves the machine.
 """
 from __future__ import annotations
 
@@ -38,6 +42,14 @@ INSTR_OPTIDX = "OPTIDX"
 INSTR_FUTSTK = "FUTSTK"
 INSTR_OPTSTK = "OPTSTK"
 
+# The only endpoints this client will call. Data and portfolio reads only.
+READ_ONLY_POST = frozenset({
+    "/charts/historical", "/charts/intraday", "/charts/rollingoption",
+    "/optionchain", "/optionchain/expirylist",
+    "/marketfeed/ltp", "/marketfeed/ohlc", "/marketfeed/quote",
+})
+READ_ONLY_GET = frozenset({"/positions", "/holdings", "/fundlimit", "/trades"})
+
 # Dhan documents option chain at 1 request per 3 seconds.
 _MIN_GAP = {"/optionchain": 3.05}
 _DEFAULT_GAP = 0.25
@@ -49,6 +61,10 @@ class DhanError(RuntimeError):
 
 class DhanAuthError(DhanError):
     pass
+
+
+class ReadOnlyViolation(DhanError):
+    """Raised for any endpoint outside the read-only allowlist."""
 
 
 def _load_env_file() -> dict:
@@ -72,7 +88,7 @@ def credentials() -> tuple[str | None, str | None]:
 
 class DhanClient:
     def __init__(self, client_id: str | None = None, access_token: str | None = None,
-                 base_url: str = BASE_URL, timeout: float = 30.0, transport=None):
+                 base_url: str = BASE_URL, timeout: float = 30.0, transport=None, get_transport=None):
         cid, tok = credentials()
         self.client_id = client_id or cid
         self.access_token = access_token or tok
@@ -83,6 +99,7 @@ class DhanClient:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self._transport = transport or self._urllib_post
+        self._get_transport = get_transport or self._urllib_get
         self._last_call: dict[str, float] = {}
 
     # ---- transport -------------------------------------------------------
@@ -97,6 +114,17 @@ class DhanClient:
             raise DhanError(f"Cannot reach Dhan API ({e.reason}). "
                             "If this runs in a sandbox, allow api.dhan.co or use --from-csv.") from e
 
+    def _urllib_get(self, url: str, headers: dict) -> tuple[int, bytes]:
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return resp.status, resp.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+        except urllib.error.URLError as e:
+            raise DhanError(f"Cannot reach Dhan API ({e.reason}). "
+                            "If this runs in a sandbox, allow api.dhan.co.") from e
+
     def _throttle(self, endpoint: str) -> None:
         gap = _MIN_GAP.get(endpoint, _DEFAULT_GAP)
         last = self._last_call.get(endpoint)
@@ -106,32 +134,55 @@ class DhanClient:
                 time.sleep(wait)
         self._last_call[endpoint] = time.monotonic()
 
+    def _headers(self) -> dict:
+        return {"access-token": self.access_token, "client-id": self.client_id,
+                "Content-Type": "application/json", "Accept": "application/json"}
+
+    def _check(self, status: int, raw: bytes, endpoint: str):
+        """Parse a response; return (data, retry?) or raise."""
+        try:
+            data = json.loads(raw or b"{}")
+        except ValueError:
+            data = {"raw": raw[:200].decode(errors="replace")}
+        if 200 <= status < 300:
+            return data, False
+        if status == 429:
+            return data, True
+        if not isinstance(data, dict):
+            data = {"raw": str(data)[:200]}
+        msg = data.get("errorMessage") or data.get("remarks") or data
+        code = data.get("errorCode", status)
+        if status in (401, 403) or str(code).startswith("DH-901"):
+            raise DhanAuthError(f"Dhan auth failed ({code}): {msg}. Access tokens expire daily; "
+                                "generate a new one on web.dhan.co.")
+        raise DhanError(f"Dhan {endpoint} failed ({code}): {msg}")
+
+    def get(self, endpoint: str, retries: int = 2):
+        """GET a read-only portfolio endpoint (positions, holdings, fundlimit, trades)."""
+        if endpoint.rstrip("/") not in READ_ONLY_GET:
+            raise ReadOnlyViolation(f"{endpoint} is not a read-only endpoint; this client never trades")
+        for attempt in range(retries + 1):
+            self._throttle(endpoint)
+            status, raw = self._get_transport(self.base_url + endpoint, self._headers())
+            data, retry = self._check(status, raw, endpoint)
+            if not retry:
+                return data
+            if attempt < retries:
+                time.sleep(3 * (attempt + 1))
+        raise DhanError(f"Dhan {endpoint} rate-limited after retries")
+
     def post(self, endpoint: str, payload: dict, retries: int = 2) -> dict:
-        headers = {
-            "access-token": self.access_token,
-            "client-id": self.client_id,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        }
+        if endpoint not in READ_ONLY_POST:
+            raise ReadOnlyViolation(f"{endpoint} is not a read-only data endpoint; this client never trades")
         body = json.dumps({**payload, "dhanClientId": self.client_id}).encode()
         for attempt in range(retries + 1):
             self._throttle(endpoint)
-            status, raw = self._transport(self.base_url + endpoint, headers, body)
-            try:
-                data = json.loads(raw or b"{}")
-            except ValueError:
-                data = {"raw": raw[:200].decode(errors="replace")}
-            if 200 <= status < 300:
+            status, raw = self._transport(self.base_url + endpoint, self._headers(), body)
+            data, retry = self._check(status, raw, endpoint)
+            if not retry:
                 return data
-            if status == 429 and attempt < retries:
+            if attempt < retries:
                 time.sleep(3 * (attempt + 1))
-                continue
-            msg = data.get("errorMessage") or data.get("remarks") or data
-            code = data.get("errorCode", status)
-            if status in (401, 403) or str(code).startswith("DH-901"):
-                raise DhanAuthError(f"Dhan auth failed ({code}): {msg}. Access tokens expire daily; "
-                                    "generate a new one on web.dhan.co.")
-            raise DhanError(f"Dhan {endpoint} failed ({code}): {msg}")
         raise DhanError(f"Dhan {endpoint} rate-limited after retries")
 
     # ---- candles ---------------------------------------------------------

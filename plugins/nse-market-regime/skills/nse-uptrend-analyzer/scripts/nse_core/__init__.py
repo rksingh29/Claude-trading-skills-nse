@@ -5,4 +5,4 @@ scripts/build.py, so each skill stays self-contained when packaged.
 Edit the copy in core/nse_core/ only.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

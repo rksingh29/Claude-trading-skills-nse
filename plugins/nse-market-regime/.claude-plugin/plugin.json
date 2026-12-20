@@ -1,6 +1,6 @@
 {
   "name": "nse-market-regime",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "NSE market regime: breadth, index and sector trend, follow-through days, sector rotation, India VIX and IV term structure, FII/DII positioning, intraday OI build-up, and an exposure coach that combines them.",
   "author": {
     "name": "claude-trading-skills-nse"

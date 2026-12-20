@@ -1,0 +1,16 @@
+{
+  "name": "claude-trading-skills-nse",
+  "owner": {
+    "name": "claude-trading-skills-nse"
+  },
+  "description": "Claude skills for Indian (NSE/BSE) F&O and equity traders, with Dhan data.",
+  "plugins": [
+    {
+      "name": "nse-fno-core",
+      "source": "./plugins/nse-fno-core",
+      "description": "NSE F&O core: position sizing, option strategies on live Dhan chains, exits, drawdown circuit breaker, trade journal and backtest review.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}

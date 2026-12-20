@@ -1,0 +1,37 @@
+# Roadmap
+
+Each phase ships as `.skill` files plus a Claude Code plugin, built on `core/nse_core`.
+
+## Phase 1: F&O core (v0.1, done)
+nse-position-sizer, nse-options-strategy-advisor, nse-exit-manager, nse-drawdown-circuit-breaker, nse-trade-journal, nse-backtest-expert.
+
+## Phase 2: market regime (plugin `nse-market-regime`)
+| New skill | Idea from the original | NSE version |
+|---|---|---|
+| nse-market-breadth | market-breadth-analyzer | Nifty 500 advance/decline, % above 20/50/200 DMA, new highs and lows, from Dhan daily candles |
+| nse-uptrend-analyzer | uptrend-analyzer | Trend scoring for Nifty, Bank Nifty and sectoral indices |
+| nse-ftd-detector | ftd-detector | Follow-through days on Nifty 50 and Nifty 500 |
+| nse-sector-rotation | sector-analyst, theme-detector | Relative strength of Nifty sector indices (Bank, IT, Auto, Pharma, FMCG, Metal, Realty, PSU Bank, Energy) |
+| nse-vix-regime | (new) | India VIX level and percentile, and the ATM IV term structure from Dhan chains |
+| nse-fii-dii-flows | institutional-flow-tracker | FII/DII cash and F&O participant OI, from NSE reports the user supplies |
+| nse-exposure-coach | exposure-coach | Combines regime signals into a suggested exposure and size factor |
+| nse-intraday-oi-monitor | (new) | Intraday OI build-up (long buildup, short covering, and so on) on index futures and options |
+
+## Phase 3: swing screeners (plugin `nse-screeners`)
+| New skill | Idea from the original | NSE version |
+|---|---|---|
+| nse-vcp-screener | vcp-screener | Minervini VCP on the Nifty 500 or F&O stock list |
+| nse-canslim-screener | canslim-screener | CAN SLIM using quarterly results the user supplies (Dhan has no fundamentals) |
+| nse-relative-strength | relative-strength-ranker | RS vs Nifty 500 over 3, 6 and 12 months |
+| nse-momentum-burst | stockbee momentum/episodic-pivot | 4% breakout and gap screens on F&O stocks |
+| nse-breakout-planner | breakout-trade-planner | Entry, stop and size plan, feeding nse-position-sizer |
+| nse-earnings-reaction | earnings-trade-analyzer, pead-screener | Post-results drift on NSE results days |
+
+## Phase 4: everything else worth porting
+- **Port**: technical-analyst (chart screenshots), scenario-analyzer, trade-hypothesis-ideator, signal-postmortem, weekly-performance-digest, volatility-target-sizer, pair-trade-screener (NSE pairs), economic-calendar (RBI, CPI, GDP, Budget), edge-* research pipeline (simplified).
+- **Replace**: US tax skills with an Indian F&O tax helper (business income, turnover for audit, ITR-3 notes); dividend skills with NSE dividend screeners.
+- **Drop**: US-only data skills (FINVIZ, IBD distribution days, US bubble detector, COT, MT5, crypto), unless asked for.
+
+## Data notes
+- Dhan has no fundamentals and no market-breadth endpoint. Breadth is computed from candles over a universe list. Fundamentals come from user-supplied files or another connector.
+- The instrument master (`api-scrip-master.csv`) changes daily for F&O. Phase 2 adds a cached download with a freshness check.

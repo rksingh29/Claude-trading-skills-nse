@@ -116,7 +116,7 @@ def build_sell(p: dict, chain: dict, how: str = "otm1", spread: bool = False, wi
     exp = str(chain["expiry"])[:10]
     delta, gamma = _greeks(short, spot, chain, now)
     credit_short = _price(short, sell=True)
-    extra = {k: p[k] for k in ("time_machine", "opening_range", "entry_time", "cutoff", "status") if p.get(k) is not None}
+    extra = {k: p[k] for k in ("time_machine", "order_flow", "opening_range", "entry_time", "cutoff", "status") if p.get(k) is not None}
     common = dict(created_by="nse-options-strategy-advisor", lot_size=spec.lot_size, segment=f"{spec.exchange}_FNO",
                   underlying_levels={"spot": spot, "stop": u_stop, "target": u_target, "signal_side": side},
                   source_plan=p["id"], **extra)
@@ -218,7 +218,7 @@ def build(p: dict, chain: dict, how: str = "atm", max_loss_pct: float = 40.0, ma
     exp = str(chain["expiry"])[:10]
     exp_label = date.fromisoformat(exp).strftime("%d%b%y").upper()
     contract = f"{sym} {exp_label} {int(leg['strike'])} {opt}"
-    extra = {k: p[k] for k in ("time_machine", "opening_range", "entry_time", "cutoff", "status") if p.get(k) is not None}
+    extra = {k: p[k] for k in ("time_machine", "order_flow", "opening_range", "entry_time", "cutoff", "status") if p.get(k) is not None}
     q = PL.new(sym, "option", "long", entry, stop, target, created_by="nse-options-strategy-advisor",
                segment=f"{spec.exchange}_FNO",
                setup=f"{p.get('setup') or 'signal'}-buy-{opt.lower()}", contract=contract,

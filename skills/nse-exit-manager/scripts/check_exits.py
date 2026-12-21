@@ -156,7 +156,7 @@ def position_from_plan(p: dict) -> dict:
             pos["security_id"] = p["option"]["security_id"]
     ul = p.get("underlying_levels")
     if ul:
-        pos["spot_invalidation"] = {"below" if p["side"] == "long" else "above": ul["stop"]}
+        pos["spot_invalidation"] = {"below" if ul.get("signal_side", p["side"]) == "long" else "above": ul["stop"]}
     return pos
 
 

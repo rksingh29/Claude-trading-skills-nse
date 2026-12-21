@@ -128,3 +128,12 @@ def test_spread_net_price_from_legs():
     pos = {"legs": [{"action": "SELL", "security_id": "1"}, {"action": "BUY", "security_id": "2"}]}
     assert CE.net_price(pos, {("NSE_FNO", "1"): 80.0, ("NSE_FNO", "2"): 30.5}) == 49.5
     assert CE.net_price(pos, {("NSE_FNO", "1"): 80.0}) is None
+
+
+def test_spot_invalidation_follows_the_signal_not_the_option_side():
+    sys.path.insert(0, str(ROOT / "skills/nse-exit-manager/scripts"))
+    import check_exits as CE
+    p = {"id": "x", "symbol": "NIFTY", "instrument": "option", "side": "short", "entry": 80, "stop": 120,
+         "option": {"expiry": "2026-12-22", "strike": 25950, "option_type": "PE"},
+         "underlying_levels": {"stop": 25960, "signal_side": "long"}}
+    assert CE.position_from_plan(p)["spot_invalidation"] == {"below": 25960}

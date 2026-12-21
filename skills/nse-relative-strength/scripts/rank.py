@@ -28,7 +28,7 @@ def run(a) -> dict:
     syms, meta = S.load_symbols(a, src)
     data, missing = S.load_candles(src, syms, days=400, quiet=a.json, min_rows=70)
     if not data:
-        raise SystemExit("ERROR: no candles loaded. " + "; ".join(src.notes[:3]))
+        raise SystemExit("ERROR: no candles loaded. " + "; ".join(src.notes[:3] + missing[:3]))
     bench_rows = src.daily(a.benchmark, days=400)
     bench = {r["date"]: float(r["close"]) for r in bench_rows}
     bc = M.closes(bench_rows)

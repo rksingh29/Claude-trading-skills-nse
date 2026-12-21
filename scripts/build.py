@@ -21,8 +21,8 @@ VERSION = (ROOT / "VERSION").read_text().strip()
 # plugin name -> (description, skills)
 PLUGINS = {
     "nse-fno-core": ("NSE F&O core: position sizing, option strategies on live Dhan chains, exits, "
-                     "drawdown circuit breaker, trade journal and backtest review.",
-                     ["nse-position-sizer", "nse-options-strategy-advisor", "nse-exit-manager",
+                     "drawdown circuit breaker, trade journal, backtest review and a read-only Dhan portfolio reader.",
+                     ["nse-portfolio", "nse-position-sizer", "nse-options-strategy-advisor", "nse-exit-manager",
                       "nse-drawdown-circuit-breaker", "nse-trade-journal", "nse-backtest-expert"]),
     "nse-market-regime": ("NSE market regime: breadth, index and sector trend, follow-through days, sector rotation, "
                           "India VIX and IV term structure, FII/DII positioning, intraday OI build-up, and an "
@@ -44,7 +44,7 @@ PLUGINS = {
                      "stocks, and a time machine that replays the rest of the day to give target-first, stop-first "
                      "and square-off odds for a plan. Plans hand off to the sizer, circuit breaker, journal and "
                      "exit manager through plan.json. Never places orders.",
-                     ["nse-orb-scanner", "nse-intraday-time-machine"]),
+                     ["nse-orb-scanner", "nse-intraday-time-machine", "nse-order-flow"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

@@ -50,6 +50,14 @@ Ideas borrowed from [day-trader-skill](https://github.com/Jakeschincariol/day-tr
 Wired into plan.json: nse-breakout-planner (`--write-plan`), nse-position-sizer (`size.py plan`), nse-drawdown-circuit-breaker (`--plan`), nse-trade-journal (`add --plan`), nse-exit-manager (`--plan`).
 Not borrowed (yet): price and IST-clock alerts, news monitor, bulk/block-deal tracker.
 
+## Phase 6: read-only portfolio and packaging (v1.2)
+- `nse-portfolio`: read-only Dhan positions, holdings, fund limits and trades, feeding the exit manager, the journal (reconcile) and so the circuit breaker.
+- Read-only by construction: the Dhan client calls only an allowlist of data and portfolio endpoints.
+- Installable as a package (`nse_core` + skills) so the separate MCP server repo can depend on it.
+- `pytest -m live` checks against Dhan (deselected by default).
+
+Next: portfolio action report with net greeks per underlying, a roll finder for short options, and unusual options activity (MAD z-score on chain snapshots) in nse-intraday-oi-monitor.
+
 ## After v1.1
 - First live run of the intraday pieces: Dhan intraday candles for index futures (`oi` flag), the 90-day request cap, and front-month resolution near expiry.
 - First live run against Dhan (chains, candles, intraday OI, instrument master) and fixes from it.

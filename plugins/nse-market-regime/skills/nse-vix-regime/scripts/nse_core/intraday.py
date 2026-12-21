@@ -84,8 +84,6 @@ def resolve_intraday(symbol: str, master_rows, today: date, stock_futures: bool 
     except KeyError:
         is_index = False
     if is_index:
-        if spec.exchange != "NSE":
-            raise KeyError(f"{symbol}: BSE index futures are not supported here")
         if not master_rows:
             raise KeyError(f"{symbol}: the instrument master is needed to find the front-month future")
         f = M.nearest_future(spec.symbol, master_rows, today, "FUTIDX")

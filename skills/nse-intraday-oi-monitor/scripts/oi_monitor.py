@@ -53,7 +53,7 @@ def futures_rows(a) -> tuple[list[dict], str]:
     fut = M.nearest_future(a.underlying, rows_m, today)
     try:
         c = DhanClient()
-        got = c.intraday(fut["security_id"], "NSE_FNO", "FUTIDX", today.isoformat(),
+        got = c.intraday(fut["security_id"], fut.get("segment", "NSE_FNO"), "FUTIDX", today.isoformat(),
                          (today + timedelta(days=1)).isoformat(), interval=a.interval, oi=True)
     except DhanError as e:
         raise SystemExit(f"ERROR: {e}")

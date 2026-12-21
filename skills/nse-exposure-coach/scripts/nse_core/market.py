@@ -251,6 +251,7 @@ class CandleSource:
         self.today = today or now_ist().date()
         self.notes: list[str] = []
         self.master_note: str | None = None
+        self.master_loader = None  # called once, the first time a stock needs its Dhan id
 
     def _resolve(self, symbol: str) -> tuple[str, str, str]:
         disp = canonical(symbol)
@@ -259,6 +260,14 @@ class CandleSource:
                 return str(index_id(disp, self.master_rows)), "IDX_I", "INDEX"
             except KeyError as e:
                 raise KeyError(f"{e}" + (f" ({self.master_note})" if self.master_note else "")) from None
+        if self.master_rows is None and self.master_loader is not None:
+            loader, self.master_loader = self.master_loader, None
+            try:
+                self.master_rows, note = loader()
+                if note:
+                    self.notes.append(note)
+            except FileNotFoundError as e:
+                self.master_note = str(e)
         if self.master_rows is None:
             raise KeyError(f"{symbol}: need the instrument master to find its Dhan id"
                            + (f" ({self.master_note})" if self.master_note else ""))
@@ -356,6 +365,9 @@ def source_from_args(a, need_master: bool = False) -> CandleSource:
     src = CandleSource(a.data_dir, client, rows, use_cache=not a.no_cache, today=today)
     src.notes.extend(notes)
     src.master_note = master_note
+    if rows is None and client is not None and not master_note:
+        # Stocks need the master to find their Dhan ids; load it on first use (indices don't).
+        src.master_loader = lambda: ensure_master(a.scrip_master, download=True)
     return src
 
 
@@ -366,11 +378,16 @@ def trim_to(rows: list[dict], as_of: date | None) -> list[dict]:
 
 
 def nearest_future(underlying: str, master_rows: list[dict], today: date, instrument: str = "FUTIDX") -> dict:
-    """Front-month future for an underlying (index: FUTIDX, stock: FUTSTK) from the master."""
+    """Front-month future for an underlying (index: FUTIDX, stock: FUTSTK) from the master.
+    SENSEX futures are on BSE (segment BSE_FNO); everything else is NSE_FNO."""
     u = contracts.ALIASES.get(underlying.upper(), underlying.upper())
+    try:
+        exch = contracts.spec(u).exchange if instrument == "FUTIDX" else "NSE"
+    except KeyError:
+        exch = "NSE"
     best = None
     for r in master_rows:
-        if (instruments._get(r, "exch") != "NSE"
+        if (instruments._get(r, "exch") != exch
                 or (instruments._get(r, "instrument") or "").upper() != instrument):
             continue
         und = (instruments._get(r, "underlying") or "").upper().strip()
@@ -382,7 +399,7 @@ def nearest_future(underlying: str, master_rows: list[dict], today: date, instru
             continue
         if best is None or exp < best["expiry"]:
             best = {"security_id": instruments._get(r, "sid"), "expiry": exp, "symbol": sym,
-                    "segment": "NSE_FNO", "instrument": instrument}
+                    "segment": f"{exch}_FNO", "instrument": instrument}
     if not best:
         raise KeyError(f"no live {instrument} for {underlying} in the instrument master")
     return best

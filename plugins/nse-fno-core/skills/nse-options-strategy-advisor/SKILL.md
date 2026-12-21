@@ -37,6 +37,22 @@ python3 scripts/strategy.py --chain nifty.csv --underlying NIFTY --legs "SELL CE
 ```
 Templates: long_call, long_put, bull_call_spread, bear_put_spread, bull_put_spread, bear_call_spread, long_straddle, short_straddle, long_strangle, short_strangle, iron_condor, iron_butterfly. Views: bullish, bearish, neutral, volatile.
 
+## Step 4: turn an index signal into an option trade
+When nse-orb-scanner or nse-breakout-planner has written an index plan.json, convert it:
+```bash
+python3 scripts/option_plan.py --from-plan                       # buy CE (long signal) or PE (short), ATM
+python3 scripts/option_plan.py --from-plan --strike itm1         # one strike in the money
+python3 scripts/option_plan.py --from-plan --mode sell           # naked sell in the signal's direction, intraday only
+python3 scripts/option_plan.py --from-plan --mode spread --wing 2   # credit spread, may be held overnight
+```
+- **Levels:** the index stop and target are moved onto the premium with the chain's delta and gamma, measured from the live spot.
+- **Buying:** the premium stop is capped at 40% of the premium.
+- **Naked shorts:** always intraday, squared off at 15:15. A position held overnight must be hedged, which means using `--mode spread`.
+- **Spreads:** stop at 2x the credit, take profit at 60% of the credit, and close on expiry day after 14:30.
+- **Expiry:** `auto` skips the expiring series on expiry day.
+
+Then size it with `nse-position-sizer plan`. Short margin is estimated unless you pass `--margin-per-lot`. Manage the trade with `nse-exit-manager --plan`.
+
 ## Choosing a structure
 Match the structure to the view and to IV:
 - High ATM IV relative to its recent range, with a range-bound view: credit structures with defined risk (iron condor, iron fly, credit spreads).

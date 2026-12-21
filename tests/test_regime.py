@@ -267,3 +267,16 @@ def test_oi_chain_vs_prev_day(tmp_path):
     out = j("nse-intraday-oi-monitor", "oi_monitor.py", "chain", "--chain", p)
     assert out["rows"] and out["read"]
     assert all(r["signal"] for r in out["rows"])
+
+
+def test_sensex_future_is_on_bse():
+    from nse_core import intraday as D
+    rows = [
+        {"SEM_EXM_EXCH_ID": "BSE", "SEM_INSTRUMENT_NAME": "FUTIDX", "SEM_SMST_SECURITY_ID": "1170",
+         "SEM_TRADING_SYMBOL": "SENSEX-Dec2026-FUT", "SEM_EXPIRY_DATE": "2026-12-24 14:30:00", "SM_SYMBOL_NAME": "SENSEX"},
+        {"SEM_EXM_EXCH_ID": "NSE", "SEM_INSTRUMENT_NAME": "FUTIDX", "SEM_SMST_SECURITY_ID": "110",
+         "SEM_TRADING_SYMBOL": "NIFTY-Dec2026-FUT", "SEM_EXPIRY_DATE": "2026-12-29 14:30:00", "SM_SYMBOL_NAME": "NIFTY"},
+    ]
+    f = D.resolve_intraday("SENSEX", rows, date(2026, 12, 21))
+    assert f["security_id"] == "1170" and f["segment"] == "BSE_FNO" and f["lot_size"] == 20
+    assert D.resolve_intraday("NIFTY", rows, date(2026, 12, 21))["segment"] == "NSE_FNO"

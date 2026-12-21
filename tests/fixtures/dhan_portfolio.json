@@ -1,0 +1,44 @@
+{
+  "positions": [
+    {"dhanClientId": "1000000001", "tradingSymbol": "NIFTY-Dec2026-26000-CE", "securityId": "40520",
+     "positionType": "LONG", "exchangeSegment": "NSE_FNO", "productType": "INTRADAY",
+     "buyAvg": 120.0, "buyQty": 130, "costPrice": 120.0, "sellAvg": 0.0, "sellQty": 0, "netQty": 130,
+     "realizedProfit": 0.0, "unrealizedProfit": 4875.0, "rbiReferenceRate": 1.0, "multiplier": 1,
+     "carryForwardBuyQty": 0, "carryForwardSellQty": 0, "carryForwardBuyValue": 0.0, "carryForwardSellValue": 0.0,
+     "dayBuyQty": 130, "daySellQty": 0, "dayBuyValue": 15600.0, "daySellValue": 0.0,
+     "drvExpiryDate": "2026-12-22", "drvOptionType": "CALL", "drvStrikePrice": 26000.0, "crossCurrency": false},
+    {"dhanClientId": "1000000001", "tradingSymbol": "BANKNIFTY-Dec2026-FUT", "securityId": "35001",
+     "positionType": "CLOSED", "exchangeSegment": "NSE_FNO", "productType": "INTRADAY",
+     "buyAvg": 59100.0, "buyQty": 30, "costPrice": 59100.0, "sellAvg": 59210.0, "sellQty": 30, "netQty": 0,
+     "realizedProfit": 3300.0, "unrealizedProfit": 0.0, "multiplier": 1,
+     "drvExpiryDate": "2026-12-29", "drvOptionType": null, "drvStrikePrice": 0.0},
+    {"dhanClientId": "1000000001", "tradingSymbol": "SBIN", "securityId": "3045",
+     "positionType": "SHORT", "exchangeSegment": "NSE_EQ", "productType": "INTRADAY",
+     "buyAvg": 0.0, "buyQty": 0, "sellAvg": 812.5, "sellQty": 100, "netQty": -100,
+     "realizedProfit": 0.0, "unrealizedProfit": -150.0, "multiplier": 1,
+     "drvExpiryDate": "0001-01-01", "drvOptionType": "NA", "drvStrikePrice": 0.0}
+  ],
+  "holdings": [
+    {"exchange": "ALL", "tradingSymbol": "HDFCBANK", "securityId": "1333", "isin": "INE040A01034",
+     "totalQty": 50, "dpQty": 50, "t1Qty": 0, "availableQty": 50, "collateralQty": 0,
+     "avgCostPrice": 1650.0, "lastTradedPrice": 1720.0}
+  ],
+  "fundlimit": {"dhanClientId": "1000000001", "availabelBalance": 250000.5, "sodLimit": 300000.0,
+                "collateralAmount": 0.0, "receiveableAmount": 0.0, "utilizedAmount": 49999.5,
+                "blockedPayoutAmount": 0.0, "withdrawableBalance": 200000.0},
+  "trades": [
+    {"dhanClientId": "1000000001", "orderId": "1", "exchangeTradeId": "t1", "transactionType": "BUY",
+     "exchangeSegment": "NSE_FNO", "productType": "INTRADAY", "tradingSymbol": "BANKNIFTY-Dec2026-FUT",
+     "securityId": "35001", "tradedQuantity": 30, "tradedPrice": 59100.0, "exchangeTime": "2026-12-18 09:40:00"},
+    {"dhanClientId": "1000000001", "orderId": "2", "exchangeTradeId": "t2", "transactionType": "SELL",
+     "exchangeSegment": "NSE_FNO", "productType": "INTRADAY", "tradingSymbol": "BANKNIFTY-Dec2026-FUT",
+     "securityId": "35001", "tradedQuantity": 20, "tradedPrice": 59200.0, "exchangeTime": "2026-12-18 11:00:00"},
+    {"dhanClientId": "1000000001", "orderId": "3", "exchangeTradeId": "t3", "transactionType": "SELL",
+     "exchangeSegment": "NSE_FNO", "productType": "INTRADAY", "tradingSymbol": "BANKNIFTY-Dec2026-FUT",
+     "securityId": "35001", "tradedQuantity": 10, "tradedPrice": 59230.0, "exchangeTime": "2026-12-18 11:20:00"},
+    {"dhanClientId": "1000000001", "orderId": "4", "exchangeTradeId": "t4", "transactionType": "BUY",
+     "exchangeSegment": "NSE_FNO", "productType": "INTRADAY", "tradingSymbol": "NIFTY-Dec2026-26000-CE",
+     "securityId": "40520", "tradedQuantity": 130, "tradedPrice": 120.0, "exchangeTime": "2026-12-18 09:45:00",
+     "drvOptionType": "CALL", "drvStrikePrice": 26000.0, "drvExpiryDate": "2026-12-22"}
+  ]
+}

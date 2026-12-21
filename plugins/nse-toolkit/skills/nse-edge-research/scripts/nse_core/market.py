@@ -378,11 +378,16 @@ def trim_to(rows: list[dict], as_of: date | None) -> list[dict]:
 
 
 def nearest_future(underlying: str, master_rows: list[dict], today: date, instrument: str = "FUTIDX") -> dict:
-    """Front-month future for an underlying (index: FUTIDX, stock: FUTSTK) from the master."""
+    """Front-month future for an underlying (index: FUTIDX, stock: FUTSTK) from the master.
+    SENSEX futures are on BSE (segment BSE_FNO); everything else is NSE_FNO."""
     u = contracts.ALIASES.get(underlying.upper(), underlying.upper())
+    try:
+        exch = contracts.spec(u).exchange if instrument == "FUTIDX" else "NSE"
+    except KeyError:
+        exch = "NSE"
     best = None
     for r in master_rows:
-        if (instruments._get(r, "exch") != "NSE"
+        if (instruments._get(r, "exch") != exch
                 or (instruments._get(r, "instrument") or "").upper() != instrument):
             continue
         und = (instruments._get(r, "underlying") or "").upper().strip()
@@ -394,7 +399,7 @@ def nearest_future(underlying: str, master_rows: list[dict], today: date, instru
             continue
         if best is None or exp < best["expiry"]:
             best = {"security_id": instruments._get(r, "sid"), "expiry": exp, "symbol": sym,
-                    "segment": "NSE_FNO", "instrument": instrument}
+                    "segment": f"{exch}_FNO", "instrument": instrument}
     if not best:
         raise KeyError(f"no live {instrument} for {underlying} in the instrument master")
     return best

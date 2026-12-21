@@ -140,7 +140,7 @@ def position_from_plan(p: dict) -> dict:
     pos = {"id": p["id"], "contract": p.get("contract") or p["symbol"], "instrument": p["instrument"],
            "side": p["side"], "qty": qty, "entry": p["entry"], "stop": (p.get("exit") or {}).get("stop", p["stop"]),
            "target": p.get("target"), "security_id": p.get("security_id"),
-           "segment": "NSE_EQ" if p["instrument"].startswith("equity") else "NSE_FNO",
+           "segment": p.get("segment") or ("NSE_EQ" if p["instrument"].startswith("equity") else "NSE_FNO"),
            "intraday": p.get("intraday", p["instrument"] != "equity"),
            "high_water": (p.get("exit") or {}).get("high_water")}
     if p.get("legs"):

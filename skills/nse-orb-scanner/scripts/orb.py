@@ -185,7 +185,7 @@ def run(a) -> dict:
         prev_close = float(sessions[prev_days[-1]][-1]["close"]) if prev_days else None
         r = scan_session(today, a, daily_atr(sessions, day.isoformat()), prev_close, now_t)
         res.append({"symbol": sym, "contract": inst.get("symbol"), "kind": inst["kind"], "lot_size": inst.get("lot_size"),
-                    "security_id": inst.get("security_id"), **r})
+                    "security_id": inst.get("security_id"), "segment": inst.get("segment"), **r})
     order = {"TRIGGERED": 0, "ARMED": 1, "FORMING": 2, "EXPIRED": 3, "SKIP": 4, "NO DATA": 5, "ERROR": 6}
     res.sort(key=lambda x: order.get(x["state"], 9))
     out = {"date": day.isoformat(), "or_minutes": a.or_minutes, "interval": a.interval, "cutoff": a.cutoff,
@@ -210,6 +210,7 @@ def write_plan(a, res, day) -> str:
     p = PL.new(r["symbol"], "future" if r["kind"] == "future" else "equity_intraday", side, entry, stop, target,
                created_by="nse-orb-scanner", setup=f"orb-{a.or_minutes}", contract=r.get("contract"),
                security_id=r.get("security_id"), lot_size=r.get("lot_size"), status=status,
+               segment=r.get("segment"),
                opening_range={"high": r["or_high"], "low": r["or_low"], "minutes": a.or_minutes},
                entry_time=r.get("trigger_time"), cutoff=a.cutoff, target_r=a.target_r)
     p["date"] = day.isoformat()

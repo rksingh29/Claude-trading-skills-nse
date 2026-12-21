@@ -137,3 +137,19 @@ def test_spot_invalidation_follows_the_signal_not_the_option_side():
          "option": {"expiry": "2026-12-22", "strike": 25950, "option_type": "PE"},
          "underlying_levels": {"stop": 25960, "signal_side": "long"}}
     assert CE.position_from_plan(p)["spot_invalidation"] == {"below": 25960}
+
+
+def test_sensex_option_plan_is_on_bse(chain_csv):
+    import option_plan as OP
+    from nse_core import io
+    from nse_core import plan as PL
+    ch = io.load_chain(chain_csv)
+    ch["spot"] = 84012.0
+    for r in ch["rows"]:
+        r["strike"] += 58000
+    p = PL.new("SENSEX", "future", "long", 84010, 83900, 84250, created_by="t")
+    q = OP.build(p, ch)["plan"]
+    assert q["segment"] == "BSE_FNO" and q["lot_size"] == 20 and q["contract"].startswith("SENSEX ")
+    sys.path.insert(0, str(ROOT / "skills/nse-exit-manager/scripts"))
+    import check_exits as CE
+    assert CE.position_from_plan(q)["segment"] == "BSE_FNO"

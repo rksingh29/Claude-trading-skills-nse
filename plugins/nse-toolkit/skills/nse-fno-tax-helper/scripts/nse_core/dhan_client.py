@@ -224,6 +224,16 @@ class DhanClient:
         return chain_to_rows(data, expiry)
 
     # ---- quotes ----------------------------------------------------------
+    def quote(self, instruments: dict[str, list]) -> dict[tuple[str, str], dict]:
+        """Full quote with 5-level market depth, total buy/sell quantity, volume and OI."""
+        data = self.post("/marketfeed/quote", {seg: [int(x) for x in ids] for seg, ids in instruments.items()})
+        out = {}
+        for seg, items in (data.get("data") or {}).items():
+            for sid, q in items.items():
+                if isinstance(q, dict):
+                    out[(seg, str(sid))] = q
+        return out
+
     def ltp(self, instruments: dict[str, list]) -> dict[tuple[str, str], float]:
         data = self.post("/marketfeed/ltp", {seg: [int(x) for x in ids] for seg, ids in instruments.items()})
         out = {}

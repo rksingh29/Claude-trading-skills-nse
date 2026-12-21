@@ -44,7 +44,7 @@ PLUGINS = {
                      "stocks, and a time machine that replays the rest of the day to give target-first, stop-first "
                      "and square-off odds for a plan. Plans hand off to the sizer, circuit breaker, journal and "
                      "exit manager through plan.json. Never places orders.",
-                     ["nse-orb-scanner", "nse-intraday-time-machine"]),
+                     ["nse-orb-scanner", "nse-intraday-time-machine", "nse-order-flow"]),
 }
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "tests")

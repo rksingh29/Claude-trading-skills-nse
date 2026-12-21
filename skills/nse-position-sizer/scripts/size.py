@@ -187,9 +187,23 @@ def plan_size(args) -> dict:
         out = option_buy(ns)
     elif inst == "option":
         if not args.margin_per_lot:
-            raise SystemExit("a short option plan needs --margin-per-lot (from Dhan's margin calculator)")
+            lot = int(ns.lot_size or contracts.spec(ns.underlying).lot_size)
+            if p.get("spread"):
+                # a hedged spread blocks about its maximum loss
+                ns.margin_per_lot = round(float(p["spread"]["max_loss_per_unit"]) * lot * 1.2, 2)
+                note = "Margin per lot estimated from the spread's maximum loss; Dhan's figure may differ."
+            elif (p.get("underlying_levels") or {}).get("spot"):
+                ns.margin_per_lot = round(float(p["underlying_levels"]["spot"]) * lot * 0.12, 2)
+                note = ("Margin per lot estimated at 12% of the contract value; pass --margin-per-lot from Dhan's "
+                        "margin calculator for the exact figure.")
+            else:
+                raise SystemExit("a short option plan needs --margin-per-lot (from Dhan's margin calculator)")
         ns.premium, ns.stop_premium = p["entry"], p["stop"]
         out = option_sell(ns)
+        if p.get("spread"):
+            out["mode"] = "spread-sell"
+            out["warning"] = (f"Hedged credit spread: the most it can lose is Rs {p['spread']['max_loss_per_lot_rs']:,.0f} "
+                              "per lot (width minus credit), even on a gap.")
     else:
         if p["side"] == "short":
             if inst == "equity":

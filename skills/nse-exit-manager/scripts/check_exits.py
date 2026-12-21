@@ -11,11 +11,14 @@ positions.json: a list of objects, e.g.
    "trail_pct": 20, "trail_after_pct": 30, "high_water": 150,
    "spot_invalidation": {"below": 25900}, "max_hold_minutes": 180, "expiry": "2026-12-22",
    "security_id": "40520", "segment": "NSE_FNO", "intraday": true}
+A credit spread is one position with "side": "short", "entry": net credit, "intraday": false and
+  "legs": [{"action": "SELL", "security_id": "41519"}, {"action": "BUY", "security_id": "41517"}];
+  with --live its price is the cost to close (sold legs minus bought legs).
 quotes.json: {"t1": 158.5, "SPOT": 26044}  (by position id; SPOT for the underlying)
 
 Rules, first match wins:
   stop, spot_invalidation, target, trailing stop, square-off time (intraday,
-  default 15:15), expiry-day cut-off for long options (default 14:30),
+  default 15:15), expiry-day cut-off for long options and for spreads (default 14:30),
   max hold time, stale long option losing time value (long option, held over
   half its max hold, still below entry).
 """
@@ -86,6 +89,8 @@ def evaluate(pos: dict, ltp: float | None, spot: float | None, now: datetime, cf
          f"intraday square-off time {cfg['square_off'].strftime('%H:%M')}"),
         (is_long_option and expiry_today and t_now >= cfg["expiry_cutoff"], "EXIT",
          f"expiry day after {cfg['expiry_cutoff'].strftime('%H:%M')}: long option time value collapsing"),
+        (bool(pos.get("legs")) and expiry_today and t_now >= cfg["expiry_cutoff"], "EXIT",
+         f"expiry day after {cfg['expiry_cutoff'].strftime('%H:%M')}: close the spread before settlement"),
         (held_min is not None and pos.get("max_hold_minutes") and held_min >= float(pos["max_hold_minutes"]),
          "EXIT", f"held {held_min:.0f} min, max {pos.get('max_hold_minutes')}" if held_min is not None else ""),
         (is_long_option and held_min is not None and pos.get("max_hold_minutes")
@@ -103,14 +108,30 @@ def evaluate(pos: dict, ltp: float | None, spot: float | None, now: datetime, cf
     return res
 
 
+def net_price(pos: dict, got: dict) -> float | None:
+    """Price of a position: its own LTP, or for a spread the cost to close it (sold legs minus bought legs)."""
+    seg = pos.get("segment", "NSE_FNO")
+    if pos.get("legs"):
+        total = 0.0
+        for leg in pos["legs"]:
+            q = got.get((seg, str(leg.get("security_id"))))
+            if q is None:
+                return None
+            total += q if leg.get("action", "SELL").upper() == "SELL" else -q
+        return round(total, 2)
+    return got.get((seg, str(pos.get("security_id"))))
+
+
 def live_quotes(positions):
     from nse_core.dhan_client import DhanClient
     req = {}
     for p in positions:
-        if p.get("security_id"):
-            req.setdefault(p.get("segment", "NSE_FNO"), []).append(p["security_id"])
+        ids = [l.get("security_id") for l in p.get("legs") or []] or [p.get("security_id")]
+        for sid in ids:
+            if sid:
+                req.setdefault(p.get("segment", "NSE_FNO"), []).append(sid)
     got = DhanClient().ltp(req) if req else {}
-    return {p["id"]: got.get((p.get("segment", "NSE_FNO"), str(p.get("security_id")))) for p in positions}
+    return {p["id"]: net_price(p, got) for p in positions}
 
 
 def position_from_plan(p: dict) -> dict:
@@ -120,7 +141,10 @@ def position_from_plan(p: dict) -> dict:
            "side": p["side"], "qty": qty, "entry": p["entry"], "stop": (p.get("exit") or {}).get("stop", p["stop"]),
            "target": p.get("target"), "security_id": p.get("security_id"),
            "segment": "NSE_EQ" if p["instrument"].startswith("equity") else "NSE_FNO",
-           "intraday": p["instrument"] != "equity", "high_water": (p.get("exit") or {}).get("high_water")}
+           "intraday": p.get("intraday", p["instrument"] != "equity"),
+           "high_water": (p.get("exit") or {}).get("high_water")}
+    if p.get("legs"):
+        pos["legs"] = p["legs"]
     if p.get("entry_time"):
         pos["entry_time"] = p["entry_time"] if "T" in str(p["entry_time"]) else f"{p['date']}T{p['entry_time']}"
     for k in ("trail_pct", "trail_after_pct", "max_hold_minutes"):
